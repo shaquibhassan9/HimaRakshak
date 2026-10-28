@@ -1,0 +1,273 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "study_region": "Uttarakhand - Chamoli / Alaknanda Highway Corridor",
+    "description": "Representative road network graph including NH-07, NH-107 and mountain bypass links",
+    "is_demonstration_dataset": true,
+    "last_updated": "2026-10-28T12:00:00Z"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "edge_joshimath_helang",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [79.5658, 30.5564],
+          [79.5380, 30.5420],
+          [79.5120, 30.5284]
+        ]
+      },
+      "properties": {
+        "id": "edge_joshimath_helang",
+        "name": "NH-07 Joshimath - Helang Section",
+        "from_node": "vil_joshimath",
+        "to_node": "vil_helang",
+        "distance_km": 14.5,
+        "base_travel_time_mins": 28,
+        "base_speed_kmh": 32,
+        "flood_hazard_penalty": 0.25,
+        "landslide_hazard_penalty": 0.40,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_helang_pipalkoti",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [79.5120, 30.5284],
+          [79.4750, 30.4850],
+          [79.4300, 30.4300]
+        ]
+      },
+      "properties": {
+        "id": "edge_helang_pipalkoti",
+        "name": "NH-07 Helang - Pipalkoti Gorge Route",
+        "from_node": "vil_helang",
+        "to_node": "vil_pipalkoti",
+        "distance_km": 18.2,
+        "base_travel_time_mins": 35,
+        "base_speed_kmh": 30,
+        "flood_hazard_penalty": 0.35,
+        "landslide_hazard_penalty": 0.45,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_pipalkoti_chamoli",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [79.4300, 30.4300],
+          [79.3850, 30.4120],
+          [79.3300, 30.4000]
+        ]
+      },
+      "properties": {
+        "id": "edge_pipalkoti_chamoli",
+        "name": "NH-07 Pipalkoti - Chamoli Arterial",
+        "from_node": "vil_pipalkoti",
+        "to_node": "vil_chamoli",
+        "distance_km": 15.0,
+        "base_travel_time_mins": 25,
+        "base_speed_kmh": 36,
+        "flood_hazard_penalty": 0.20,
+        "landslide_hazard_penalty": 0.30,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_chamoli_nandaprayag",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [79.3300, 30.4000],
+          [79.3240, 30.3650],
+          [79.3200, 30.3300]
+        ]
+      },
+      "properties": {
+        "id": "edge_chamoli_nandaprayag",
+        "name": "NH-07 Chamoli - Nandaprayag Canyon Road",
+        "from_node": "vil_chamoli",
+        "to_node": "vil_nandaprayag",
+        "distance_km": 11.5,
+        "base_travel_time_mins": 20,
+        "base_speed_kmh": 35,
+        "flood_hazard_penalty": 0.30,
+        "landslide_hazard_penalty": 0.50,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_nandaprayag_karnaprayag",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [79.3200, 30.3300],
+          [79.2700, 30.2950],
+          [79.2200, 30.2600]
+        ]
+      },
+      "properties": {
+        "id": "edge_nandaprayag_karnaprayag",
+        "name": "NH-07 Nandaprayag - Karnaprayag Highway",
+        "from_node": "vil_nandaprayag",
+        "to_node": "vil_karnaprayag",
+        "distance_km": 19.8,
+        "base_travel_time_mins": 32,
+        "base_speed_kmh": 38,
+        "flood_hazard_penalty": 0.40,
+        "landslide_hazard_penalty": 0.35,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_chamoli_pokhari_karnaprayag",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [79.3300, 30.4000],
+          [79.2600, 30.3800],
+          [79.2300, 30.3500],
+          [79.2150, 30.3050],
+          [79.2200, 30.2600]
+        ]
+      },
+      "properties": {
+        "id": "edge_chamoli_pokhari_karnaprayag",
+        "name": "MDR-27 Chamoli - Pokhari Ridge Bypass Road",
+        "from_node": "vil_chamoli",
+        "to_node": "vil_karnaprayag",
+        "distance_km": 36.4,
+        "base_travel_time_mins": 55,
+        "base_speed_kmh": 39,
+        "flood_hazard_penalty": 0.05,
+        "landslide_hazard_penalty": 0.20,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_karnaprayag_gauchar",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [79.2200, 30.2600],
+          [79.1850, 30.2720],
+          [79.1550, 30.2850]
+        ]
+      },
+      "properties": {
+        "id": "edge_karnaprayag_gauchar",
+        "name": "NH-07 Karnaprayag - Gauchar Highway",
+        "from_node": "vil_karnaprayag",
+        "to_node": "vil_gauchar",
+        "distance_km": 10.2,
+        "base_travel_time_mins": 16,
+        "base_speed_kmh": 40,
+        "flood_hazard_penalty": 0.15,
+        "landslide_hazard_penalty": 0.15,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_gauchar_rudraprayag",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [79.1550, 30.2850],
+          [79.0700, 30.2800],
+          [78.9811, 30.2844]
+        ]
+      },
+      "properties": {
+        "id": "edge_gauchar_rudraprayag",
+        "name": "NH-07 Gauchar - Rudraprayag Corridor",
+        "from_node": "vil_gauchar",
+        "to_node": "vil_rudraprayag",
+        "distance_km": 28.5,
+        "base_travel_time_mins": 42,
+        "base_speed_kmh": 41,
+        "flood_hazard_penalty": 0.20,
+        "landslide_hazard_penalty": 0.25,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_rudraprayag_tilwara",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [78.9811, 30.2844],
+          [78.9830, 30.3150],
+          [78.9850, 30.3470]
+        ]
+      },
+      "properties": {
+        "id": "edge_rudraprayag_tilwara",
+        "name": "NH-107 Rudraprayag - Tilwara Mandakini Route",
+        "from_node": "vil_rudraprayag",
+        "to_node": "vil_tilwara",
+        "distance_km": 9.4,
+        "base_travel_time_mins": 16,
+        "base_speed_kmh": 36,
+        "flood_hazard_penalty": 0.30,
+        "landslide_hazard_penalty": 0.25,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_tilwara_guptkashi",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [78.9850, 30.3470],
+          [79.0350, 30.4400],
+          [79.0768, 30.5229]
+        ]
+      },
+      "properties": {
+        "id": "edge_tilwara_guptkashi",
+        "name": "NH-107 Tilwara - Guptkashi Mountain Sector",
+        "from_node": "vil_tilwara",
+        "to_node": "vil_guptkashi",
+        "distance_km": 29.8,
+        "base_travel_time_mins": 52,
+        "base_speed_kmh": 35,
+        "flood_hazard_penalty": 0.35,
+        "landslide_hazard_penalty": 0.40,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": true
+      }
+    }
+  ]
+}

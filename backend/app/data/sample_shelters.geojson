@@ -1,0 +1,131 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "study_region": "Uttarakhand - Chamoli / Alaknanda Corridor",
+    "description": "Designated emergency shelters on elevated, stable geological terraces",
+    "is_demonstration_dataset": true,
+    "last_updated": "2026-10-28T12:00:00Z"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "shelter_chamoli_polytechnic",
+      "geometry": { "type": "Point", "coordinates": [79.3325, 30.4045] },
+      "properties": {
+        "id": "shelter_chamoli_polytechnic",
+        "name": "District Relief Haven - Gopeshwar Polytechnic",
+        "designated_status": "Officially Designated District Safe Haven",
+        "capacity": 850,
+        "current_occupancy": 45,
+        "elevation_m": 1520,
+        "flood_exposure": "None (320m above Alaknanda high-water mark)",
+        "landslide_exposure": "Low (Stable bedrock crest)",
+        "accessibility": "Helipad adjacent, 4WD road accessible, generator power",
+        "operational_status": "ACTIVE_READY",
+        "data_source": "District Disaster Management Authority (DDMA) Chamoli - Demo registry",
+        "last_verification_time": "2026-10-28T08:00:00Z",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shelter_gauchar_airfield",
+      "geometry": { "type": "Point", "coordinates": [79.1570, 30.2875] },
+      "properties": {
+        "id": "shelter_gauchar_airfield",
+        "name": "State Emergency Relief Hub - Gauchar Sports Stadium",
+        "designated_status": "State Emergency Staging Area & Airstrip Haven",
+        "capacity": 1200,
+        "current_occupancy": 110,
+        "elevation_m": 820,
+        "flood_exposure": "Low (Elevated plateau)",
+        "landslide_exposure": "Minimal (Flat alluvium terrace)",
+        "accessibility": "Airstrip and multi-axle logistics vehicles, medical post",
+        "operational_status": "ACTIVE_READY",
+        "data_source": "Uttarakhand State Disaster Management Authority (USDMA) - Demo registry",
+        "last_verification_time": "2026-10-28T08:00:00Z",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shelter_karnaprayag_inter",
+      "geometry": { "type": "Point", "coordinates": [79.2230, 30.2635] },
+      "properties": {
+        "id": "shelter_karnaprayag_inter",
+        "name": "Government Inter College Upper Terrace Haven",
+        "designated_status": "Officially Designated Local Refuge",
+        "capacity": 650,
+        "current_occupancy": 20,
+        "elevation_m": 890,
+        "flood_exposure": "None (110m above Pindar-Alaknanda sangam)",
+        "landslide_exposure": "Low (Retained slope masonry)",
+        "accessibility": "Pedestrian and light vehicle switchback",
+        "operational_status": "ACTIVE_READY",
+        "data_source": "Tehsil Disaster Management Cell - Demo registry",
+        "last_verification_time": "2026-10-28T08:00:00Z",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shelter_pipalkoti_gmvn",
+      "geometry": { "type": "Point", "coordinates": [79.4320, 30.4325] },
+      "properties": {
+        "id": "shelter_pipalkoti_gmvn",
+        "name": "GMVN Reinforced Tourist Complex Pipalkoti",
+        "designated_status": "Designated Highway Waypoint Haven",
+        "capacity": 400,
+        "current_occupancy": 65,
+        "elevation_m": 1340,
+        "flood_exposure": "Low (Terraced cliff site)",
+        "landslide_exposure": "Moderate (Upper slope monitored with inclinometers)",
+        "accessibility": "Direct NH-07 access, emergency food reserves",
+        "operational_status": "ACTIVE_READY",
+        "data_source": "Chamoli Highway Administration - Demo registry",
+        "last_verification_time": "2026-10-28T08:00:00Z",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shelter_joshimath_ravigram",
+      "geometry": { "type": "Point", "coordinates": [79.5685, 30.5590] },
+      "properties": {
+        "id": "shelter_joshimath_ravigram",
+        "name": "Ravigram Stable Bedrock Community Haven",
+        "designated_status": "Designated High-Altitude Safe Haven",
+        "capacity": 500,
+        "current_occupancy": 80,
+        "elevation_m": 1960,
+        "flood_exposure": "None (Ridge crest)",
+        "landslide_exposure": "Low (Gneiss bedrock foundation outside subsidence zone)",
+        "accessibility": "Paved road, heated dormitory facility",
+        "operational_status": "ACTIVE_READY",
+        "data_source": "Joshimath Municipal Disaster Office - Demo registry",
+        "last_verification_time": "2026-10-28T08:00:00Z",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shelter_rudraprayag_sports",
+      "geometry": { "type": "Point", "coordinates": [78.9835, 30.2865] },
+      "properties": {
+        "id": "shelter_rudraprayag_sports",
+        "name": "Upper Rudraprayag Sports Stadium Complex",
+        "designated_status": "Confluence Command & Safe Staging Haven",
+        "capacity": 900,
+        "current_occupancy": 30,
+        "elevation_m": 720,
+        "flood_exposure": "None (110m above Mandakini/Alaknanda flood plain)",
+        "landslide_exposure": "Low (Engineered plateau)",
+        "accessibility": "Dual arterial access, SDRF deployment base",
+        "operational_status": "ACTIVE_READY",
+        "data_source": "District Emergency Operations Center Rudraprayag - Demo registry",
+        "last_verification_time": "2026-10-28T08:00:00Z",
+        "is_simulated": true
+      }
+    }
+  ]
+}

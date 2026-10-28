@@ -1,0 +1,191 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "study_region": "Uttarakhand - Chamoli / Alaknanda Corridor",
+    "description": "Representative study settlements for SIH HimaRakshak prototype",
+    "is_demonstration_dataset": true,
+    "last_updated": "2026-10-28T12:00:00Z"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": "vil_joshimath",
+      "geometry": { "type": "Point", "coordinates": [79.5658, 30.5564] },
+      "properties": {
+        "id": "vil_joshimath",
+        "name": "Joshimath Upper Town",
+        "category": "High Mountain Settlement",
+        "elevation_m": 1890,
+        "population": 16700,
+        "vulnerable_pop": 2900,
+        "river_basin": "Alaknanda / Dhauliganga",
+        "distance_to_river_m": 420,
+        "slope_degrees": 28.5,
+        "primary_shelter_id": "shelter_joshimath_ravigram",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "vil_helang",
+      "geometry": { "type": "Point", "coordinates": [79.5120, 30.5284] },
+      "properties": {
+        "id": "vil_helang",
+        "name": "Helang Valley",
+        "category": "Gorge Settlement",
+        "elevation_m": 1520,
+        "population": 1450,
+        "vulnerable_pop": 280,
+        "river_basin": "Alaknanda",
+        "distance_to_river_m": 110,
+        "slope_degrees": 34.0,
+        "primary_shelter_id": "shelter_pipalkoti_gmvn",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "vil_pipalkoti",
+      "geometry": { "type": "Point", "coordinates": [79.4300, 30.4300] },
+      "properties": {
+        "id": "vil_pipalkoti",
+        "name": "Pipalkoti Valley",
+        "category": "Valley Transit Hub",
+        "elevation_m": 1260,
+        "population": 3200,
+        "vulnerable_pop": 540,
+        "river_basin": "Alaknanda",
+        "distance_to_river_m": 95,
+        "slope_degrees": 31.2,
+        "primary_shelter_id": "shelter_pipalkoti_gmvn",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "vil_chamoli",
+      "geometry": { "type": "Point", "coordinates": [79.3300, 30.4000] },
+      "properties": {
+        "id": "vil_chamoli",
+        "name": "Chamoli - Gopeshwar",
+        "category": "District Headquarter Settlement",
+        "elevation_m": 1450,
+        "population": 21400,
+        "vulnerable_pop": 3800,
+        "river_basin": "Alaknanda",
+        "distance_to_river_m": 180,
+        "slope_degrees": 21.0,
+        "primary_shelter_id": "shelter_chamoli_polytechnic",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "vil_nandaprayag",
+      "geometry": { "type": "Point", "coordinates": [79.3200, 30.3300] },
+      "properties": {
+        "id": "vil_nandaprayag",
+        "name": "Nandaprayag Confluence",
+        "category": "Confluence Settlement",
+        "elevation_m": 870,
+        "population": 1800,
+        "vulnerable_pop": 320,
+        "river_basin": "Alaknanda / Nandakini",
+        "distance_to_river_m": 45,
+        "slope_degrees": 24.5,
+        "primary_shelter_id": "shelter_karnaprayag_inter",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "vil_karnaprayag",
+      "geometry": { "type": "Point", "coordinates": [79.2200, 30.2600] },
+      "properties": {
+        "id": "vil_karnaprayag",
+        "name": "Karnaprayag Town",
+        "category": "Major Confluence Hub",
+        "elevation_m": 780,
+        "population": 8300,
+        "vulnerable_pop": 1450,
+        "river_basin": "Alaknanda / Pindar",
+        "distance_to_river_m": 60,
+        "slope_degrees": 26.0,
+        "primary_shelter_id": "shelter_karnaprayag_inter",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "vil_gauchar",
+      "geometry": { "type": "Point", "coordinates": [79.1550, 30.2850] },
+      "properties": {
+        "id": "vil_gauchar",
+        "name": "Gauchar Valley & Airstrip",
+        "category": "Airstrip & Relief Hub",
+        "elevation_m": 800,
+        "population": 7200,
+        "vulnerable_pop": 1100,
+        "river_basin": "Alaknanda",
+        "distance_to_river_m": 220,
+        "slope_degrees": 12.0,
+        "primary_shelter_id": "shelter_gauchar_airfield",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "vil_rudraprayag",
+      "geometry": { "type": "Point", "coordinates": [78.9811, 30.2844] },
+      "properties": {
+        "id": "vil_rudraprayag",
+        "name": "Rudraprayag Main Confluence",
+        "category": "Strategic Confluence Center",
+        "elevation_m": 610,
+        "population": 9300,
+        "vulnerable_pop": 1600,
+        "river_basin": "Alaknanda / Mandakini",
+        "distance_to_river_m": 50,
+        "slope_degrees": 29.0,
+        "primary_shelter_id": "shelter_rudraprayag_sports",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "vil_tilwara",
+      "geometry": { "type": "Point", "coordinates": [78.9850, 30.3470] },
+      "properties": {
+        "id": "vil_tilwara",
+        "name": "Tilwara Mandakini",
+        "category": "Sub-valley Settlement",
+        "elevation_m": 720,
+        "population": 2100,
+        "vulnerable_pop": 390,
+        "river_basin": "Mandakini",
+        "distance_to_river_m": 75,
+        "slope_degrees": 25.0,
+        "primary_shelter_id": "shelter_rudraprayag_sports",
+        "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "vil_guptkashi",
+      "geometry": { "type": "Point", "coordinates": [79.0768, 30.5229] },
+      "properties": {
+        "id": "vil_guptkashi",
+        "name": "Guptkashi Ridge",
+        "category": "High-altitude Valley Town",
+        "elevation_m": 1319,
+        "population": 4800,
+        "vulnerable_pop": 820,
+        "river_basin": "Mandakini",
+        "distance_to_river_m": 350,
+        "slope_degrees": 23.0,
+        "primary_shelter_id": "shelter_rudraprayag_sports",
+        "is_simulated": true
+      }
+    }
+  ]
+}

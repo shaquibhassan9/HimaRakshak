@@ -1,0 +1,96 @@
+{
+  "flood_model": {
+    "model_name": "XGBoost Classifier v2.1",
+    "version": "1.0.0",
+    "dataset_type": "Synthetic Himalayan catchment hydro-meteorological baseline (SIH Hackathon demo)",
+    "features": [
+      "rainfall_1h_mm",
+      "rainfall_3h_mm",
+      "rainfall_6h_mm",
+      "rainfall_24h_mm",
+      "forecast_precip_next3h_mm",
+      "soil_moisture_fraction",
+      "river_level_m",
+      "river_level_change_1h_m",
+      "elevation_m",
+      "slope_degrees",
+      "distance_to_river_m"
+    ],
+    "test_metrics": {
+      "precision": 0.8879310344827587,
+      "recall": 0.8512396694214877,
+      "f1_score": 0.869198312236287,
+      "roc_auc": 0.9128589012534855,
+      "confusion_matrix": [
+        [
+          316,
+          13
+        ],
+        [
+          18,
+          103
+        ]
+      ]
+    },
+    "feature_importances": {
+      "rainfall_1h_mm": 0.06008476763963699,
+      "rainfall_3h_mm": 0.16487620770931244,
+      "rainfall_6h_mm": 0.41992253065109253,
+      "rainfall_24h_mm": 0.03872602432966232,
+      "forecast_precip_next3h_mm": 0.04090438410639763,
+      "soil_moisture_fraction": 0.04364011436700821,
+      "river_level_m": 0.04803522676229477,
+      "river_level_change_1h_m": 0.05791902542114258,
+      "elevation_m": 0.03846833109855652,
+      "slope_degrees": 0.03893372416496277,
+      "distance_to_river_m": 0.048489756882190704
+    },
+    "limitations": "Trained on synthetic physical baseline for demonstration. Operational deployment requires calibration against CWC (Central Water Commission) telemetry gauges."
+  },
+  "landslide_model": {
+    "model_name": "XGBoost Landslide Classifier v2.1",
+    "version": "1.0.0",
+    "dataset_type": "Synthetic Himalayan slope stability & precipitation trigger baseline (SIH Hackathon demo)",
+    "features": [
+      "rainfall_1h_mm",
+      "rainfall_3h_mm",
+      "rainfall_6h_mm",
+      "rainfall_24h_mm",
+      "antecedent_rainfall_7d_mm",
+      "soil_moisture_fraction",
+      "slope_angle_degrees",
+      "elevation_m",
+      "terrain_curvature",
+      "historical_landslide_density"
+    ],
+    "test_metrics": {
+      "precision": 0.8031914893617021,
+      "recall": 0.8988095238095238,
+      "f1_score": 0.848314606741573,
+      "roc_auc": 0.9348615332657887,
+      "confusion_matrix": [
+        [
+          245,
+          37
+        ],
+        [
+          17,
+          151
+        ]
+      ]
+    },
+    "feature_importances": {
+      "rainfall_1h_mm": 0.04685893654823303,
+      "rainfall_3h_mm": 0.05738235265016556,
+      "rainfall_6h_mm": 0.31049343943595886,
+      "rainfall_24h_mm": 0.19959613680839539,
+      "antecedent_rainfall_7d_mm": 0.05366992577910423,
+      "soil_moisture_fraction": 0.10903986543416977,
+      "slope_angle_degrees": 0.09541892260313034,
+      "elevation_m": 0.032748233526945114,
+      "terrain_curvature": 0.035520367324352264,
+      "historical_landslide_density": 0.05927177891135216
+    },
+    "limitations": "Trained on synthetic slope mechanics for demonstration. Operational deployment requires integration with Geological Survey of India (GSI) landslide inventory."
+  }
+}
