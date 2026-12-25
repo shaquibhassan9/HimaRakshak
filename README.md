@@ -277,3 +277,12 @@ HimaRakshak includes 4 end-to-end operational scenarios designed for hackathon e
 ## 8. License & Acknowledgements
 - Developed for **Smart India Hackathon (SIH 2026)**.
 - Data structures and study geography based on the Alaknanda and Mandakini valleys, Chamoli District, Uttarakhand.
+
+---
+
+## 9. Project Documentation
+
+- [Software Requirements Specification — 20-Page SRS (DOCX)](docs/HimaRakshak_SRS.docx)
+- [Project Presentation — 10-Slide Deck (PPTX)](docs/HimaRakshak_Presentation.pptx)
+- Live Web Dashboard: `https://himarakshak-web.onrender.com`
+- FastAPI Swagger Docs: `https://himarakshak-api.onrender.com/docs`
