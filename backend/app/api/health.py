@@ -26,7 +26,7 @@ async def get_health():
         status="HEALTHY",
         app_name=settings.PROJECT_NAME,
         version=settings.VERSION,
-        mode=weather_service.simulation_mode if weather_service.simulation_mode != "normal" else ("live" if settings.GOOGLE_WEATHER_API_KEY and settings.APP_MODE == "live" else "demo"),
+        mode=weather_service.simulation_mode if weather_service.simulation_mode != "normal" else ("live" if settings.APP_MODE == "live" else "demo"),
         study_region=settings.DEFAULT_REGION_NAME,
         models_loaded=models_status,
         timestamp=datetime.now(timezone.utc),

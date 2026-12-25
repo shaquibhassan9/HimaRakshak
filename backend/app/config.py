@@ -36,13 +36,22 @@ class Settings:
     GEOJSON_ROADS_PATH: Path = DATA_DIR / "sample_roads.geojson"
     SAMPLE_WEATHER_PATH: Path = DATA_DIR / "sample_weather.csv"
     
-    # CORS
-    ALLOWED_ORIGINS: list[str] = [
+    # CORS (never combine wildcard "*" with allow_credentials=True)
+    _DEFAULT_ORIGINS: tuple[str, ...] = (
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "*"
-    ]
+    )
+    ALLOWED_ORIGINS: list[str] = list(
+        dict.fromkeys(
+            list(_DEFAULT_ORIGINS)
+            + [
+                origin.strip().rstrip("/")
+                for origin in os.getenv("ALLOWED_ORIGINS", "").split(",")
+                if origin.strip() and origin.strip() != "*"
+            ]
+        )
+    )
 
 settings = Settings()

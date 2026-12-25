@@ -10,7 +10,7 @@ import { AlertsPage } from './pages/AlertsPage';
 import { CommunityExposurePage } from './pages/CommunityExposurePage';
 import { DataModelsPage } from './pages/DataModelsPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { api } from './services/api';
+import { api, API_BASE_URL } from './services/api';
 import { MountainSnow, Shield, AlertTriangle } from 'lucide-react';
 
 export function App() {
@@ -67,7 +67,7 @@ export function App() {
       }
     } catch (err: any) {
       console.error('Failed to load HimaRakshak backend data:', err);
-      setError('Unable to connect to HimaRakshak FastAPI backend. Ensure backend is running on http://localhost:8000.');
+      setError(`Unable to connect to HimaRakshak FastAPI backend at ${API_BASE_URL}. Please ensure the backend service is running and reachable.`);
     } finally {
       setLoading(false);
     }

@@ -68,7 +68,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#1E293B] bg-[#0B1120]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-[1100] border-b border-[#1E293B] bg-[#0B1120]/95 backdrop-blur-md">
       {/* Top micro-bar: Connectivity and Operational Telemetry */}
       <div className="border-b border-[#1E293B]/70 bg-[#070C18]/90 px-4 py-1 text-xs">
         <div className="mx-auto flex flex-wrap items-center justify-between gap-2">
@@ -87,7 +87,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             <span className="hidden sm:flex items-center gap-1.5 text-slate-400">
               <span>Weather API:</span>
               <strong className={isDemo ? 'text-amber-400' : 'text-emerald-400'}>
-                {isDemo ? 'DEMO ARCHIVE' : 'GOOGLE LIVE'}
+                {isDemo ? 'DEMO ARCHIVE' : 'OPEN-METEO LIVE'}
               </strong>
             </span>
           </div>

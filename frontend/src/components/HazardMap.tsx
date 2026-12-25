@@ -33,8 +33,8 @@ export const HazardMap: React.FC<HazardMapProps> = ({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const layersGroupRef = useRef<L.LayerGroup | null>(null);
 
-  // Basemap & Layer controls
-  const [basemapType, setBasemapType] = useState<'dark' | 'topo'>('dark');
+  // Basemap & Layer controls (default to keyless Mountain Topo to avoid API-key tile watermarks)
+  const [basemapType, setBasemapType] = useState<'dark' | 'topo'>('topo');
   const [showFloodPolygons, setShowFloodPolygons] = useState(true);
   const [showLandslidePolygons, setShowLandslidePolygons] = useState(true);
   const [showShelters, setShowShelters] = useState(true);

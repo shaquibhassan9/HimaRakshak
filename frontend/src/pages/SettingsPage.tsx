@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { API_BASE_URL } from '../services/api';
 import {
   Settings,
   MapPin,
@@ -149,20 +150,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     : 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                 }`}
               >
-                {isDemo ? 'DEMO MODE (CALIBRATED LOCAL ARCHIVE)' : 'LIVE GOOGLE MAPS API'}
+                {isDemo ? 'DEMO MODE (CALIBRATED LOCAL ARCHIVE)' : 'LIVE OPEN-METEO TELEMETRY'}
               </span>
             </div>
 
             <div className="flex items-center justify-between text-[11px] font-mono">
-              <span className="text-slate-400">GOOGLE_WEATHER_API_KEY:</span>
+              <span className="text-slate-400">WEATHER_DATA_SOURCE:</span>
               <span className="text-slate-300">
-                {isDemo ? 'NOT CONFIGURED (SAFE DEMO ARCHIVE)' : 'CONFIGURED ON BACKEND'}
+                {isDemo ? 'SAFE DEMO ARCHIVE' : 'OPEN-METEO FORECAST & GLOFAS (KEYLESS)'}
               </span>
             </div>
 
             <div className="flex items-center justify-between text-[11px] font-mono">
               <span className="text-slate-400">FastAPI Host:</span>
-              <span className="text-emerald-400 font-bold">http://localhost:8000/api</span>
+              <span className="text-emerald-400 font-bold">{API_BASE_URL}</span>
             </div>
           </div>
 
