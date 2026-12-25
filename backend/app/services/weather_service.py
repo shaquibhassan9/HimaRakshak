@@ -12,11 +12,17 @@ fetches real-time weather and river discharge data from Open-Meteo's free APIs
    Retrieves real GloFAS daily river discharge (m3/s) and converts it into
    river_level_m and river_level_change_1h_m via hydrology_utils.
 
-Includes a 5-minute in-memory cache per coordinate and automatic fallback to
-cached or local demo data if offline so the backend never crashes.
+Key production safeguards:
+- Multi-district requests are batched into just 2 Open-Meteo HTTP calls total
+  (comma-separated latitude/longitude lists) instead of 26 concurrent calls.
+- Explicit User-Agent, 15s timeout, and 1 retry with short backoff on HTTP 429/5xx.
+- 10-minute fresh cache + up to 2-hour stale-while-error live cache per coordinate.
+- Partial resilience: if Forecast succeeds (200) while Flood fails/rate-limits,
+  live weather stays `data_mode="live"` using cached or calm baseline discharge.
 """
 
 import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -27,9 +33,19 @@ from app.config import settings
 from app.schemas import HourlyForecastItem, WeatherObservation, WeatherResponse
 from app.services.hydrology_utils import discharge_to_river_level_m
 
+logger = logging.getLogger("himarakshak.weather")
+
 OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 OPEN_METEO_FLOOD_URL = "https://flood-api.open-meteo.com/v1/flood"
-CACHE_TTL_SECONDS = 300  # 5-minute in-memory cache
+OPEN_METEO_HEADERS = {
+    "User-Agent": "HimaRakshak-EWS/1.0 (+https://github.com/shaquibhassan9/HimaRakshak)"
+}
+
+OPEN_METEO_TIMEOUT_SECONDS = 15.0
+CACHE_TTL_SECONDS = 600        # 10-minute fresh in-memory cache
+STALE_CACHE_TTL_SECONDS = 7200 # 2-hour stale-while-error cache for transient 429/5xx
+RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
+DEFAULT_RIVER_DISCHARGE_M3S = 15.0
 
 
 def _safe_float(val: Any, default: float = 0.0) -> float:
@@ -77,8 +93,10 @@ class WeatherService:
         self.api_key = settings.GOOGLE_WEATHER_API_KEY
         self.last_update: Optional[datetime] = None
         self.cached_weather: Optional[WeatherResponse] = None
-        # Per-coordinate 5-minute cache: {(lat, lon): (cached_at_utc, WeatherResponse)}
+        # Per-coordinate live cache: {(lat, lon): (cached_at_utc, WeatherResponse)}
         self._coord_cache: Dict[Tuple[float, float], Tuple[datetime, WeatherResponse]] = {}
+        # Last known live river discharge per coordinate: {(lat, lon): (river_q, prev_q)}
+        self._discharge_cache: Dict[Tuple[float, float], Tuple[float, float]] = {}
         self.simulation_mode: str = "normal"  # normal, heavy_cloudburst, extreme_monsoon
         self.simulated_rainfall_override: Optional[Dict[str, float]] = None
 
@@ -104,57 +122,58 @@ class WeatherService:
         self.simulation_mode = "normal"
         self.simulated_rainfall_override = None
 
-    async def get_weather(
+    async def _request_with_retry(
         self,
-        lat: float = settings.DEFAULT_LAT,
-        lon: float = settings.DEFAULT_LON,
-        client: Optional[httpx.AsyncClient] = None,
-    ) -> WeatherResponse:
-        """
-        Retrieve weather + river stage observations for (lat, lon).
-        1. If a demo simulation override is active, return simulated weather.
-        2. If APP_MODE == 'live', query Open-Meteo (with 5-min cache) and fall back
-           to cached live data or demo data if offline.
-        3. Otherwise return local demo observations.
-        """
-        if self.simulation_mode != "normal" and self.simulated_rainfall_override:
-            return self._generate_simulated_weather(lat, lon)
-
-        cache_key = (round(lat, 4), round(lon, 4))
-        now_utc = datetime.now(timezone.utc)
-
-        if settings.APP_MODE == "live":
-            cached_entry = self._coord_cache.get(cache_key)
-            if cached_entry and (now_utc - cached_entry[0]).total_seconds() < CACHE_TTL_SECONDS:
-                return cached_entry[1]
-
+        http_client: httpx.AsyncClient,
+        url: str,
+        params: Dict[str, Any],
+        api_label: str,
+    ) -> Tuple[Optional[Any], Optional[str]]:
+        """Execute an Open-Meteo GET request with explicit User-Agent and 1 retry on 429/5xx."""
+        last_error: Optional[str] = None
+        for attempt in range(2):
             try:
-                live_result = await self._fetch_open_meteo_live(lat, lon, client=client)
-                if live_result:
-                    self._coord_cache[cache_key] = (now_utc, live_result)
-                    self.cached_weather = live_result
-                    self.last_update = now_utc
-                    return live_result
+                resp = await http_client.get(url, params=params, headers=OPEN_METEO_HEADERS)
+                if resp.status_code == 200:
+                    return resp.json(), None
+
+                last_error = f"Open-Meteo {api_label} HTTP {resp.status_code}"
+                logger.warning("%s (attempt %d/2)", last_error, attempt + 1)
+                print(f"[WARN] {last_error} (attempt {attempt + 1}/2)")
+
+                if resp.status_code in RETRY_STATUS_CODES and attempt == 0:
+                    await asyncio.sleep(1.5)
+                    continue
+                return None, last_error
             except Exception as exc:
-                print(f"[WARN] Open-Meteo live request failed for ({lat}, {lon}): {exc}")
-                if cached_entry:
-                    return cached_entry[1]
+                last_error = f"Open-Meteo {api_label} error: {type(exc).__name__}: {exc}"
+                logger.warning("%s (attempt %d/2)", last_error, attempt + 1)
+                print(f"[WARN] {last_error} (attempt {attempt + 1}/2)")
+                if attempt == 0:
+                    await asyncio.sleep(1.5)
+                    continue
+                return None, last_error
 
-        return self._get_demo_weather(lat, lon)
+        return None, last_error
 
-    async def _fetch_open_meteo_live(
+    async def _fetch_open_meteo_batch(
         self,
-        lat: float,
-        lon: float,
+        coords: List[Tuple[float, float]],
         client: Optional[httpx.AsyncClient] = None,
-    ) -> Optional[WeatherResponse]:
+    ) -> Tuple[Optional[List[Dict[str, Any]]], Optional[List[Dict[str, Any]]], Optional[str], Optional[str]]:
         """
-        Query Open-Meteo Forecast API (past_days=7, forecast_days=1) and
-        Open-Meteo Flood API (past_days=2, forecast_days=1) concurrently.
+        Fetch forecast + river discharge for 1 or more coordinates using at most
+        2 HTTP calls total (comma-separated latitude/longitude parameters).
         """
+        if not coords:
+            return [], [], None, None
+
+        lat_str = ",".join(str(lat) for lat, _ in coords)
+        lon_str = ",".join(str(lon) for _, lon in coords)
+
         forecast_params = {
-            "latitude": lat,
-            "longitude": lon,
+            "latitude": lat_str,
+            "longitude": lon_str,
             "past_days": 7,
             "forecast_days": 1,
             "current": (
@@ -168,42 +187,57 @@ class WeatherService:
             "timezone": "Asia/Kolkata",
         }
         flood_params = {
-            "latitude": lat,
-            "longitude": lon,
+            "latitude": lat_str,
+            "longitude": lon_str,
             "past_days": 2,
             "forecast_days": 1,
             "daily": "river_discharge",
             "timezone": "Asia/Kolkata",
         }
 
-        async def _run_requests(http_client: httpx.AsyncClient):
+        async def _run(http_client: httpx.AsyncClient):
             return await asyncio.gather(
-                http_client.get(OPEN_METEO_FORECAST_URL, params=forecast_params),
-                http_client.get(OPEN_METEO_FLOOD_URL, params=flood_params),
-                return_exceptions=True,
+                self._request_with_retry(http_client, OPEN_METEO_FORECAST_URL, forecast_params, "Forecast API"),
+                self._request_with_retry(http_client, OPEN_METEO_FLOOD_URL, flood_params, "Flood API"),
             )
 
         if client is not None:
-            weather_res, flood_res = await _run_requests(client)
+            (w_json, w_err), (f_json, f_err) = await _run(client)
         else:
-            async with httpx.AsyncClient(timeout=12.0) as owned_client:
-                weather_res, flood_res = await _run_requests(owned_client)
+            async with httpx.AsyncClient(timeout=OPEN_METEO_TIMEOUT_SECONDS) as owned_client:
+                (w_json, w_err), (f_json, f_err) = await _run(owned_client)
 
-        if isinstance(weather_res, Exception) or weather_res.status_code != 200:
-            err_msg = weather_res if isinstance(weather_res, Exception) else f"HTTP {weather_res.status_code}"
-            print(f"[WARN] Open-Meteo Forecast API error: {err_msg}")
+        def _normalize_list(payload: Any) -> Optional[List[Dict[str, Any]]]:
+            if payload is None:
+                return None
+            if isinstance(payload, list):
+                return payload
+            if isinstance(payload, dict):
+                return [payload]
             return None
 
-        w_json = weather_res.json()
+        return _normalize_list(w_json), _normalize_list(f_json), w_err, f_err
+
+    def _build_live_weather_response(
+        self,
+        lat: float,
+        lon: float,
+        w_json: Dict[str, Any],
+        f_json: Optional[Dict[str, Any]],
+        flood_error: Optional[str] = None,
+    ) -> Optional[WeatherResponse]:
+        """Parse one Open-Meteo Forecast block (+ optional Flood block) into WeatherResponse."""
         hourly = w_json.get("hourly", {})
         current_block = w_json.get("current", {})
         times: List[str] = hourly.get("time", [])
         if not times:
             return None
 
+        cache_key = (round(lat, 4), round(lon, 4))
+
         # Match Open-Meteo's current timestamp hour inside the hourly array
         cur_time_str = str(current_block.get("time", ""))
-        cur_hour_prefix = cur_time_str[:13]  # e.g. "2026-04-09T22"
+        cur_hour_prefix = cur_time_str[:13]  # e.g. "2026-12-25T23"
         cur_idx = len(times) - 1
         for i, t in enumerate(times):
             if t.startswith(cur_hour_prefix):
@@ -217,7 +251,6 @@ class WeatherService:
         winds = hourly.get("wind_speed_10m", [])
         pressures = hourly.get("surface_pressure", [])
 
-        # Real rolling rainfall totals computed directly from Open-Meteo hourly timeline
         r1h = round(_safe_float(precip[cur_idx] if cur_idx < len(precip) else 0.0), 2)
         r3h = _sum_window(precip, cur_idx - 2, cur_idx + 1)
         r6h = _sum_window(precip, cur_idx - 5, cur_idx + 1)
@@ -230,29 +263,40 @@ class WeatherService:
             4,
         )
 
-        # Parse real river discharge from Open-Meteo Flood API (fall back gracefully if unavailable)
-        river_discharge = 15.0
-        prev_discharge = 15.0
-        if not isinstance(flood_res, Exception) and flood_res.status_code == 200:
-            daily = flood_res.json().get("daily", {})
-            d_times: List[str] = daily.get("time", [])
-            d_vals: List[Any] = daily.get("river_discharge", [])
+        # Parse real river discharge; if Flood API temporarily fails, fall back only river
+        # discharge to last cached coordinate discharge or calm baseline (keep data_mode="live").
+        river_discharge = DEFAULT_RIVER_DISCHARGE_M3S
+        prev_discharge = DEFAULT_RIVER_DISCHARGE_M3S
+        data_source_note: Optional[str] = None
+
+        daily = f_json.get("daily", {}) if isinstance(f_json, dict) else {}
+        d_times: List[str] = daily.get("time", [])
+        d_vals: List[Any] = daily.get("river_discharge", [])
+        if d_times and d_vals:
             cur_date = times[cur_idx][:10]
-            if d_times and d_vals:
-                d_idx = len(d_times) - 1
-                for i, dt_str in enumerate(d_times):
-                    if dt_str == cur_date:
-                        d_idx = i
-                        break
-                # Find valid numeric discharge values
-                river_discharge = _safe_float(d_vals[d_idx], default=-1.0)
-                if river_discharge < 0:
-                    valid_vals = [_safe_float(v, -1.0) for v in d_vals if _safe_float(v, -1.0) >= 0]
-                    river_discharge = valid_vals[-1] if valid_vals else 15.0
-                prev_raw = d_vals[max(0, d_idx - 1)]
-                prev_discharge = _safe_float(prev_raw, default=river_discharge)
-                if prev_discharge < 0:
-                    prev_discharge = river_discharge
+            d_idx = len(d_times) - 1
+            for i, dt_str in enumerate(d_times):
+                if dt_str == cur_date:
+                    d_idx = i
+                    break
+            river_discharge = _safe_float(d_vals[d_idx], default=-1.0)
+            if river_discharge < 0:
+                valid_vals = [_safe_float(v, -1.0) for v in d_vals if _safe_float(v, -1.0) >= 0]
+                river_discharge = valid_vals[-1] if valid_vals else DEFAULT_RIVER_DISCHARGE_M3S
+            prev_raw = d_vals[max(0, d_idx - 1)]
+            prev_discharge = _safe_float(prev_raw, default=river_discharge)
+            if prev_discharge < 0:
+                prev_discharge = river_discharge
+            self._discharge_cache[cache_key] = (river_discharge, prev_discharge)
+        else:
+            cached_q = self._discharge_cache.get(cache_key)
+            if cached_q:
+                river_discharge, prev_discharge = cached_q
+                q_label = "cached river discharge"
+            else:
+                q_label = "calm baseline river discharge"
+            err_detail = flood_error or "Flood API unavailable"
+            data_source_note = f"Live weather active; using {q_label} ({err_detail})."
 
         river_level_m = float(discharge_to_river_level_m(river_discharge))
         prev_level_m = float(discharge_to_river_level_m(prev_discharge))
@@ -302,7 +346,7 @@ class WeatherService:
             f_prob = round(min(98.0, 85.0 if f_precip >= 0.5 else (35.0 if f_precip > 0 else 10.0)), 1)
             forecast.append(
                 HourlyForecastItem(
-                    time=times[f_idx][-5:],  # HH:MM
+                    time=times[f_idx][-5:],
                     temperature_c=f_temp,
                     precipitation_prob_pct=f_prob,
                     precipitation_amount_mm=f_precip,
@@ -327,9 +371,163 @@ class WeatherService:
             },
             data_mode="live",
             disclaimer="Live observations from Open-Meteo Forecast API and GloFAS Flood API.",
+            data_source_note=data_source_note,
         )
 
-    def _get_demo_weather(self, lat: float, lon: float) -> WeatherResponse:
+    def _stale_live_or_demo(
+        self,
+        lat: float,
+        lon: float,
+        now_utc: datetime,
+        error_reason: str,
+    ) -> Tuple[WeatherResponse, bool]:
+        """
+        Return stale live cache if < 2 hours old; otherwise return demo fallback with
+        explicit fallback_reason. Returns (response, used_stale_cache).
+        """
+        cache_key = (round(lat, 4), round(lon, 4))
+        cached_entry = self._coord_cache.get(cache_key)
+        if cached_entry and (now_utc - cached_entry[0]).total_seconds() < STALE_CACHE_TTL_SECONDS:
+            stale_resp = cached_entry[1].model_copy(
+                update={
+                    "data_source_note": f"Serving cached live observation (stale-while-error: {error_reason})",
+                    "fallback_reason": error_reason,
+                }
+            )
+            return stale_resp, True
+
+        return self._get_demo_weather(lat, lon, fallback_reason=error_reason), False
+
+    async def get_weather(
+        self,
+        lat: float = settings.DEFAULT_LAT,
+        lon: float = settings.DEFAULT_LON,
+        client: Optional[httpx.AsyncClient] = None,
+    ) -> WeatherResponse:
+        """
+        Retrieve weather + river stage observations for (lat, lon).
+        Reuses entries cached by get_weather_batch(), supports 10-min fresh cache
+        and 2-hr stale-while-error live cache before falling back to demo data.
+        """
+        if self.simulation_mode != "normal" and self.simulated_rainfall_override:
+            return self._generate_simulated_weather(lat, lon)
+
+        cache_key = (round(lat, 4), round(lon, 4))
+        now_utc = datetime.now(timezone.utc)
+
+        if settings.APP_MODE == "live":
+            cached_entry = self._coord_cache.get(cache_key)
+            if cached_entry and (now_utc - cached_entry[0]).total_seconds() < CACHE_TTL_SECONDS:
+                return cached_entry[1]
+
+            w_list, f_list, w_err, f_err = await self._fetch_open_meteo_batch([(lat, lon)], client=client)
+            if w_list:
+                f_item = f_list[0] if f_list else None
+                live_result = self._build_live_weather_response(lat, lon, w_list[0], f_item, flood_error=f_err)
+                if live_result is not None:
+                    self._coord_cache[cache_key] = (now_utc, live_result)
+                    self.cached_weather = live_result
+                    self.last_update = now_utc
+                    return live_result
+
+            err_reason = w_err or "Open-Meteo Forecast API returned empty hourly series"
+            logger.error("Open-Meteo single-coord fetch failed for (%s, %s): %s", lat, lon, err_reason)
+            resp, _ = self._stale_live_or_demo(lat, lon, now_utc, err_reason)
+            return resp
+
+        return self._get_demo_weather(lat, lon, fallback_reason="APP_MODE is set to demo")
+
+    async def get_weather_batch(
+        self,
+        coords: List[Tuple[float, float]],
+        client: Optional[httpx.AsyncClient] = None,
+    ) -> Tuple[List[WeatherResponse], Dict[str, Any]]:
+        """
+        Fetch weather + river stage for all coordinates using just 2 batched Open-Meteo
+        HTTP requests total, reusing 10-min fresh and 2-hr stale-while-error caches.
+        """
+        now_utc = datetime.now(timezone.utc)
+
+        if self.simulation_mode != "normal" and self.simulated_rainfall_override:
+            return (
+                [self._generate_simulated_weather(lat, lon) for lat, lon in coords],
+                {"cached": False, "stale": False, "data_source_note": None, "fallback_reason": None},
+            )
+
+        if settings.APP_MODE != "live":
+            reason = "APP_MODE is set to demo"
+            return (
+                [self._get_demo_weather(lat, lon, fallback_reason=reason) for lat, lon in coords],
+                {"cached": False, "stale": False, "data_source_note": "Demonstration mode active.", "fallback_reason": reason},
+            )
+
+        # Serve from per-coordinate cache if every coordinate is fresh (< 10 min)
+        fresh_entries: List[Optional[WeatherResponse]] = []
+        for lat, lon in coords:
+            entry = self._coord_cache.get((round(lat, 4), round(lon, 4)))
+            if entry and (now_utc - entry[0]).total_seconds() < CACHE_TTL_SECONDS:
+                fresh_entries.append(entry[1])
+            else:
+                fresh_entries.append(None)
+
+        if all(item is not None for item in fresh_entries):
+            return (
+                [item for item in fresh_entries if item is not None],
+                {"cached": True, "stale": False, "data_source_note": None, "fallback_reason": None},
+            )
+
+        w_list, f_list, w_err, f_err = await self._fetch_open_meteo_batch(coords, client=client)
+
+        results: List[WeatherResponse] = []
+        stale_used = False
+        fallback_reason: Optional[str] = None
+        note: Optional[str] = None
+
+        for idx, (lat, lon) in enumerate(coords):
+            w_item = w_list[idx] if (w_list and idx < len(w_list)) else None
+            f_item = f_list[idx] if (f_list and idx < len(f_list)) else None
+            live_resp = (
+                self._build_live_weather_response(lat, lon, w_item, f_item, flood_error=f_err)
+                if w_item is not None
+                else None
+            )
+
+            if live_resp is not None:
+                cache_key = (round(lat, 4), round(lon, 4))
+                self._coord_cache[cache_key] = (now_utc, live_resp)
+                if abs(lat - settings.DEFAULT_LAT) < 0.01 and abs(lon - settings.DEFAULT_LON) < 0.01:
+                    self.cached_weather = live_resp
+                    self.last_update = now_utc
+                if live_resp.data_source_note and note is None:
+                    note = live_resp.data_source_note
+                results.append(live_resp)
+            else:
+                err_reason = w_err or "Open-Meteo batched Forecast response missing coordinate"
+                fallback_reason = fallback_reason or err_reason
+                resp, was_stale = self._stale_live_or_demo(lat, lon, now_utc, err_reason)
+                if was_stale:
+                    stale_used = True
+                    note = note or resp.data_source_note
+                else:
+                    note = note or resp.data_source_note
+                results.append(resp)
+
+        if fallback_reason:
+            logger.error("Open-Meteo batch fallback triggered: %s", fallback_reason)
+
+        return results, {
+            "cached": False,
+            "stale": stale_used,
+            "data_source_note": note,
+            "fallback_reason": fallback_reason,
+        }
+
+    def _get_demo_weather(
+        self,
+        lat: float,
+        lon: float,
+        fallback_reason: Optional[str] = None,
+    ) -> WeatherResponse:
         """Loads baseline demonstration weather observations from sample_weather.csv."""
         now = datetime.now(timezone.utc)
 
@@ -383,6 +581,12 @@ class WeatherService:
             for i in range(1, 7)
         ]
 
+        note = (
+            f"Fallback to demonstration archive ({fallback_reason})."
+            if fallback_reason
+            else "Fallback to demonstration weather archive."
+        )
+
         return WeatherResponse(
             current=current,
             forecast_6h=forecast,
@@ -394,6 +598,8 @@ class WeatherService:
             },
             data_mode="demo",
             disclaimer="DEMONSTRATION MODE: Fallback meteorological observations when live API is offline or disabled.",
+            data_source_note=note,
+            fallback_reason=fallback_reason,
         )
 
     def _generate_simulated_weather(self, lat: float, lon: float) -> WeatherResponse:

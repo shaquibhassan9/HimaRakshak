@@ -67,11 +67,17 @@ class AlertService:
         """
         Convert any district in GET /api/hazards/districts-live whose operational_level
         is WARNING or CRITICAL into a LIVE AlertItem (tagged data_mode='live', is_simulated=False).
+        Never emit live alerts from demo-fallback payloads.
         """
+        if str(districts_payload.get("data_mode", "")).lower() != "live":
+            return []
+
         now = datetime.now(timezone.utc)
         live_alerts: List[AlertItem] = []
 
         for d in districts_payload.get("districts", []):
+            if str(d.get("data_mode", "")).lower() != "live":
+                continue
             level = str(d.get("operational_level", "NORMAL")).upper()
             if level not in ("WARNING", "CRITICAL"):
                 continue

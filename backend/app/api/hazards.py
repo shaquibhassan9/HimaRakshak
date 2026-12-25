@@ -3,12 +3,10 @@ Hazard assessment, statewide 13-district live monitoring, GIS spatial map layers
 and community exposure endpoints.
 """
 
-import asyncio
 import json
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-import httpx
 from fastapi import APIRouter, Query
 
 from app.config import settings
@@ -26,8 +24,9 @@ from app.services.weather_service import weather_service
 
 router = APIRouter(tags=["Hazard Assessment & GIS"])
 
-# 5-minute in-memory cache for the statewide 13-district live payload
-DISTRICTS_CACHE_TTL_SECONDS = 300
+# 10-minute fresh cache + 2-hour stale-while-error cache for live 13-district payload
+DISTRICTS_CACHE_TTL_SECONDS = 600
+DISTRICTS_STALE_TTL_SECONDS = 7200
 _districts_live_cache: Optional[Tuple[datetime, Dict[str, Any]]] = None
 
 
@@ -50,14 +49,14 @@ async def assess_hazards():
 @router.get("/hazards/districts-live")
 async def get_districts_live() -> Dict[str, Any]:
     """
-    Fetch real-time Open-Meteo weather & river discharge concurrently for all
-    13 Uttarakhand districts (using httpx.AsyncClient + asyncio.gather with a
-    5-minute in-memory cache) and run real Flood & Landslide ML predictions.
+    Fetch real-time Open-Meteo weather & river discharge for all 13 Uttarakhand
+    districts using 2 batched HTTP requests (with 10-min fresh + 2-hr
+    stale-while-error cache) and run real Flood & Landslide ML predictions.
     """
     global _districts_live_cache
     now_utc = datetime.now(timezone.utc)
 
-    # Return cached payload when in live/normal mode and cache is fresh (< 5 minutes)
+    # Return cached live payload when in normal mode and cache is fresh (< 10 minutes)
     if (
         weather_service.simulation_mode == "normal"
         and _districts_live_cache is not None
@@ -72,19 +71,9 @@ async def get_districts_live() -> Dict[str, Any]:
         districts_meta: Dict[str, Dict[str, Any]] = json.load(f).get("districts", {})
 
     district_items = list(districts_meta.items())
+    coords = [(float(info["latitude"]), float(info["longitude"])) for _, info in district_items]
 
-    # Fetch all 13 districts concurrently over one shared AsyncClient connection pool
-    async with httpx.AsyncClient(timeout=12.0) as client:
-        weather_results = await asyncio.gather(
-            *[
-                weather_service.get_weather(
-                    lat=float(info["latitude"]),
-                    lon=float(info["longitude"]),
-                    client=client,
-                )
-                for _, info in district_items
-            ]
-        )
+    weather_results, batch_meta = await weather_service.get_weather_batch(coords)
 
     district_summaries: List[Dict[str, Any]] = []
     modes_seen = set()
@@ -163,16 +152,43 @@ async def get_districts_live() -> Dict[str, Any]:
             }
         )
 
+    resolved_mode = "live" if "live" in modes_seen else "demo"
+
+    # Stale-while-error fallback: if live Open-Meteo batch failed in normal mode, keep serving
+    # the last verified live 13-district snapshot for up to 2 hours instead of flashing demo.
+    if (
+        resolved_mode != "live"
+        and weather_service.simulation_mode == "normal"
+        and settings.APP_MODE == "live"
+        and _districts_live_cache is not None
+        and (now_utc - _districts_live_cache[0]).total_seconds() < DISTRICTS_STALE_TTL_SECONDS
+    ):
+        stale_payload = dict(_districts_live_cache[1])
+        stale_payload["cached"] = True
+        stale_payload["stale"] = True
+        stale_payload["fallback_reason"] = batch_meta.get("fallback_reason")
+        stale_payload["data_source_note"] = (
+            f"Serving last verified live Open-Meteo telemetry "
+            f"(temporary fallback avoided: {batch_meta.get('fallback_reason') or 'upstream error'})."
+        )
+        return stale_payload
+
     payload: Dict[str, Any] = {
         "state": "Uttarakhand",
         "total_districts": len(district_summaries),
-        "data_mode": "live" if "live" in modes_seen else "demo",
-        "cached": False,
+        "data_mode": resolved_mode,
+        "cached": bool(batch_meta.get("cached", False)),
+        "stale": bool(batch_meta.get("stale", False)),
         "updated_at": now_utc.isoformat(),
         "districts": district_summaries,
     }
+    if batch_meta.get("data_source_note"):
+        payload["data_source_note"] = batch_meta["data_source_note"]
+    if batch_meta.get("fallback_reason"):
+        payload["fallback_reason"] = batch_meta["fallback_reason"]
 
-    if weather_service.simulation_mode == "normal":
+    # Never poison the live cache with a demo fallback payload
+    if weather_service.simulation_mode == "normal" and resolved_mode == "live":
         _districts_live_cache = (now_utc, payload)
 
     return payload

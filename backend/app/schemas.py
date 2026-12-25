@@ -50,6 +50,8 @@ class WeatherResponse(BaseModel):
     )
     data_mode: str
     disclaimer: str
+    data_source_note: Optional[str] = None
+    fallback_reason: Optional[str] = None
 
 # ==========================================
 # ML HAZARD PREDICTION SCHEMAS

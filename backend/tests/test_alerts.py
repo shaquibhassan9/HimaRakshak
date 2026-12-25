@@ -3,6 +3,7 @@ Tests for Alert Management, live-mode default alerts, and demo simulation lifecy
 """
 from fastapi.testclient import TestClient
 from app.main import app
+from app.services.alert_service import alert_service
 
 client = TestClient(app)
 
@@ -93,3 +94,43 @@ def test_demo_scenarios_and_reset():
     final_ids = {a["alert_id"] for a in client.get("/api/alerts").json()}
     assert "ALT-2026-CHM-001" not in final_ids
     assert "ALT-2026-CHM-002" not in final_ids
+
+
+def test_demo_fallback_never_emits_live_alerts():
+    # Payload marked data_mode="demo" (e.g. Open-Meteo offline fallback) must produce 0 ALT-LIVE alerts
+    demo_payload = {
+        "data_mode": "demo",
+        "districts": [
+            {
+                "district": "Chamoli",
+                "operational_level": "CRITICAL",
+                "data_mode": "demo",
+                "flood_probability": 0.92,
+                "landslide_probability": 0.88,
+                "flood_risk_category": "Critical",
+                "landslide_risk_category": "Critical",
+                "rainfall_24h_mm": 48.0,
+                "river_level_m": 4.2,
+            }
+        ],
+    }
+    assert alert_service.build_live_district_alerts(demo_payload) == []
+
+    # Mixed payload: only districts with data_mode="live" may generate ALT-LIVE alerts
+    mixed_payload = {
+        "data_mode": "live",
+        "districts": [
+            {
+                "district": "Chamoli",
+                "operational_level": "CRITICAL",
+                "data_mode": "demo",
+                "flood_probability": 0.92,
+                "landslide_probability": 0.88,
+                "flood_risk_category": "Critical",
+                "landslide_risk_category": "Critical",
+                "rainfall_24h_mm": 48.0,
+                "river_level_m": 4.2,
+            }
+        ],
+    }
+    assert alert_service.build_live_district_alerts(mixed_payload) == []
