@@ -87,7 +87,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             <span className="hidden sm:flex items-center gap-1.5 text-slate-400">
               <span>Weather API:</span>
               <strong className={isDemo ? 'text-amber-400' : 'text-emerald-400'}>
-                {isDemo ? 'DEMO ARCHIVE' : 'OPEN-METEO LIVE'}
+                {isDemo ? 'DEMO ARCHIVE' : 'LIVE METEO FEED'}
               </strong>
             </span>
           </div>

@@ -24,8 +24,8 @@ from app.services.weather_service import weather_service
 
 router = APIRouter(tags=["Hazard Assessment & GIS"])
 
-# 10-minute fresh cache + 2-hour stale-while-error cache for live 13-district payload
-DISTRICTS_CACHE_TTL_SECONDS = 600
+# 15-minute fresh cache + 2-hour stale-while-error cache for live 13-district payload
+DISTRICTS_CACHE_TTL_SECONDS = 900
 DISTRICTS_STALE_TTL_SECONDS = 7200
 _districts_live_cache: Optional[Tuple[datetime, Dict[str, Any]]] = None
 
