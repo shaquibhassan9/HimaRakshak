@@ -10,6 +10,10 @@ interface HazardMapProps {
     roads?: any;
     hazard_polygons?: any;
   };
+  districtRisks?: {
+    data_mode?: string;
+    districts?: any[];
+  } | null;
   activeRouteWaypoints?: number[][];
   closedRoads?: string[];
   isFullHeight?: boolean;
@@ -19,6 +23,7 @@ interface HazardMapProps {
 export const HazardMap: React.FC<HazardMapProps> = ({
   operationalLevel = 'NORMAL',
   mapData,
+  districtRisks,
   activeRouteWaypoints,
   closedRoads = [],
   isFullHeight = false,
@@ -42,10 +47,10 @@ export const HazardMap: React.FC<HazardMapProps> = ({
     if (!mapContainerRef.current) return;
 
     if (!mapInstanceRef.current) {
-      // Center at Chamoli / Alaknanda Corridor [30.4000, 79.3300]
+      // Center on all of Uttarakhand [30.0668, 79.0193] at statewide zoom 8
       const map = L.map(mapContainerRef.current, {
-        center: [30.3800, 79.3100],
-        zoom: 10,
+        center: [30.0668, 79.0193],
+        zoom: 8,
         zoomControl: false,
         attributionControl: false
       });
@@ -261,10 +266,14 @@ export const HazardMap: React.FC<HazardMapProps> = ({
       });
     }
 
-    // 5. Settlements / Villages Markers
+    // 5. Settlements / Villages Markers (skip dist_* when live districtRisks markers are loaded)
+    const hasLiveDistricts = Boolean(districtRisks?.districts && districtRisks.districts.length > 0);
     if (showSettlements && mapData?.locations?.features) {
       mapData.locations.features.forEach((feature: any) => {
         const props = feature.properties || {};
+        if (hasLiveDistricts && String(props.id || '').startsWith('dist_')) {
+          return;
+        }
         const coords = [feature.geometry.coordinates[1], feature.geometry.coordinates[0]];
 
         const vilIcon = L.divIcon({
@@ -307,8 +316,89 @@ export const HazardMap: React.FC<HazardMapProps> = ({
         group.addLayer(marker);
       });
     }
+
+    // 6. Statewide 13-District Live Open-Meteo + ML Risk Markers
+    if (hasLiveDistricts && districtRisks?.districts) {
+      districtRisks.districts.forEach((d: any) => {
+        const level = d.operational_level || 'NORMAL';
+        const colorClass =
+          level === 'CRITICAL'
+            ? 'bg-rose-500 ring-rose-400/70'
+            : level === 'WARNING'
+            ? 'bg-amber-500 ring-amber-400/70'
+            : level === 'WATCH'
+            ? 'bg-yellow-400 ring-yellow-300/70'
+            : 'bg-emerald-400 ring-emerald-300/60';
+
+        const badgeClass =
+          level === 'CRITICAL'
+            ? 'bg-rose-950 text-rose-300 border-rose-700'
+            : level === 'WARNING'
+            ? 'bg-amber-950 text-amber-300 border-amber-700'
+            : level === 'WATCH'
+            ? 'bg-yellow-950 text-yellow-300 border-yellow-700'
+            : 'bg-emerald-950 text-emerald-300 border-emerald-700';
+
+        const districtIcon = L.divIcon({
+          className: 'custom-district-icon',
+          html: `
+            <div class="flex flex-col items-center">
+              <div class="h-4 w-4 rounded-full ${colorClass} border-2 border-slate-950 shadow-lg ring-4"></div>
+              <span class="mt-0.5 rounded bg-slate-950/85 px-1.5 py-0.5 text-[9px] font-mono font-bold text-slate-100 border border-slate-700 whitespace-nowrap">${d.district}</span>
+            </div>
+          `,
+          iconSize: [80, 32],
+          iconAnchor: [40, 10]
+        });
+
+        const marker = L.marker([d.latitude, d.longitude], { icon: districtIcon });
+        marker.bindPopup(`
+          <div class="p-1 font-sans text-slate-100 min-w-[210px]">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeClass}">
+              ${level} • ${d.data_mode === 'live' ? 'LIVE OPEN-METEO' : 'FALLBACK'}
+            </span>
+            <h4 class="font-bold text-white text-sm mt-1">${d.district} District</h4>
+            <div class="text-[10px] text-slate-400">${d.river_basin} • ${d.elevation_m}m ASL</div>
+            <div class="mt-2 space-y-1 text-[11px] font-mono border-t border-slate-800 pt-1.5">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Flood Risk:</span>
+                <span class="text-sky-300 font-bold">${Math.round(d.flood_probability * 100)}% (${d.flood_risk_category})</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Landslide Risk:</span>
+                <span class="text-rose-300 font-bold">${Math.round(d.landslide_probability * 100)}% (${d.landslide_risk_category})</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Rain (1h / 24h):</span>
+                <span class="text-white">${d.rainfall_1h_mm} / ${d.rainfall_24h_mm} mm</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">River Level:</span>
+                <span class="text-cyan-300">${d.river_level_m}m (${d.river_discharge_m3s} m³/s)</span>
+              </div>
+            </div>
+          </div>
+        `);
+
+        marker.on('click', () => {
+          onSelectFeature?.({
+            properties: {
+              name: `${d.district} District (${level})`,
+              elevation_m: d.elevation_m,
+              slope_degrees: d.slope_degrees,
+              population: undefined,
+              vulnerable_pop: undefined,
+              distance_to_river_m: d.river_level_m
+            }
+          });
+        });
+
+        group.addLayer(marker);
+      });
+    }
   }, [
     mapData,
+    districtRisks,
     operationalLevel,
     activeRouteWaypoints,
     closedRoads,
@@ -320,7 +410,7 @@ export const HazardMap: React.FC<HazardMapProps> = ({
   ]);
 
   const handleRecenter = () => {
-    mapInstanceRef.current?.setView([30.3800, 79.3100], 10, { animate: true });
+    mapInstanceRef.current?.setView([30.0668, 79.0193], 8, { animate: true });
   };
 
   return (

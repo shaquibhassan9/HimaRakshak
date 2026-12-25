@@ -23,6 +23,7 @@ except ImportError:
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "app" / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
+REAL_LANDSLIDE_CSV = DATA_DIR / "real_landslide_training.csv"
 MODEL_OUT = DATA_DIR / "trained_landslide_model.joblib"
 METADATA_OUT = DATA_DIR / "model_metadata.json"
 
@@ -39,77 +40,38 @@ FEATURE_NAMES = [
     "historical_landslide_density"
 ]
 
-def generate_himalayan_landslide_dataset(n_samples=2500, random_state=42):
+
+def load_real_landslide_dataset() -> pd.DataFrame:
     """
-    Generates realistic geotechnical and meteorological observations for
-    steep Himalayan slopes (Chamoli/Rudraprayag terrain).
-    Physics triggers:
-    - Steep slopes (>30-35 deg) are highly susceptible
-    - High antecedent 7-day rainfall saturates shear strength
-    - Short intense bursts (1h/6h) trigger slope failure
+    Load the real historical Uttarakhand landslide training CSV prepared in Step 3.
+    Validates that all 10 expected input columns + 'landslide_event' exist with no nulls.
     """
-    np.random.seed(random_state)
-    
-    # 1. Topographic features
-    slope_angle = np.random.normal(32.0, 9.5, size=n_samples)
-    slope_angle = np.clip(slope_angle, 5.0, 75.0)
-    elevation = np.random.uniform(700, 2800, size=n_samples)
-    curvature = np.random.normal(0.05, 0.45, size=n_samples) # positive = convex/divergent, negative = concave/convergent
-    landslide_density = np.random.beta(2, 5, size=n_samples) # historical scars
-    
-    # 2. Rainfall triggers
-    rainfall_1h = np.random.exponential(scale=6.5, size=n_samples)
-    rainfall_3h = rainfall_1h * np.random.uniform(1.6, 2.5, size=n_samples) + np.random.exponential(scale=4.0, size=n_samples)
-    rainfall_6h = rainfall_3h * np.random.uniform(1.3, 2.0, size=n_samples) + np.random.exponential(scale=7.0, size=n_samples)
-    rainfall_24h = rainfall_6h * np.random.uniform(1.4, 2.3, size=n_samples) + np.random.exponential(scale=12.0, size=n_samples)
-    antecedent_7d = rainfall_24h * 2.5 + np.random.exponential(scale=60.0, size=n_samples)
-    
-    soil_moisture = np.clip(0.35 + 0.0018 * antecedent_7d + 0.002 * rainfall_24h + np.random.normal(0, 0.06, size=n_samples), 0.15, 0.98)
-    
-    # Slope stability factor of safety proxy:
-    # High risk when:
-    # - slope_angle > 30 deg
-    # - antecedent_7d > 90mm
-    # - rainfall_1h > 20mm OR rainfall_6h > 45mm
-    # - soil_moisture > 0.65
-    # - high historical density
-    susceptibility_score = (
-        0.35 * (np.clip(slope_angle - 15.0, 0.0, 50.0) / 35.0) +
-        0.20 * (landslide_density / 0.7) +
-        0.20 * (soil_moisture / 0.75) +
-        0.20 * (np.clip(antecedent_7d, 0.0, 250.0) / 160.0) +
-        0.25 * (rainfall_6h / 45.0) +
-        0.20 * (rainfall_1h / 25.0)
-    )
-    
-    prob = 1.0 / (1.0 + np.exp(-(susceptibility_score - 1.1) * 4.2))
-    target = (prob > 0.45).astype(int)
-    # Add small realistic sensor noise (5% label flip)
-    flip_mask = np.random.rand(n_samples) < 0.05
-    target[flip_mask] = 1 - target[flip_mask]
-    
-    df = pd.DataFrame({
-        "rainfall_1h_mm": rainfall_1h,
-        "rainfall_3h_mm": rainfall_3h,
-        "rainfall_6h_mm": rainfall_6h,
-        "rainfall_24h_mm": rainfall_24h,
-        "antecedent_rainfall_7d_mm": antecedent_7d,
-        "soil_moisture_fraction": soil_moisture,
-        "slope_angle_degrees": slope_angle,
-        "elevation_m": elevation,
-        "terrain_curvature": curvature,
-        "historical_landslide_density": landslide_density,
-        "landslide_event": target
-    })
+    if not REAL_LANDSLIDE_CSV.exists():
+        raise FileNotFoundError(
+            f"Real landslide dataset not found at {REAL_LANDSLIDE_CSV}. "
+            "Run backend/training/prepare_uttarakhand_dataset.py first."
+        )
+
+    df = pd.read_csv(REAL_LANDSLIDE_CSV)
+    expected_cols = FEATURE_NAMES + ["landslide_event"]
+    missing_cols = [c for c in expected_cols if c not in df.columns]
+    if missing_cols:
+        raise ValueError(f"Missing expected columns in {REAL_LANDSLIDE_CSV.name}: {missing_cols}")
+
+    null_count = int(df[expected_cols].isna().sum().sum())
+    if null_count > 0:
+        raise ValueError(f"Found {null_count} missing values in {REAL_LANDSLIDE_CSV.name}.")
+
     return df
+
 
 def train_and_evaluate():
     print("=" * 60)
-    print("HimaRakshak: Training Landslide Prediction Classifier")
+    print("HimaRakshak: Training Landslide Model on Real Uttarakhand Data")
     print("=" * 60)
-    
-    df = generate_himalayan_landslide_dataset(n_samples=3000, random_state=42)
-    print(f"Generated synthetic training dataset with shape: {df.shape}")
+
+    df = load_real_landslide_dataset()
+    print(f"Loaded real Uttarakhand landslide dataset from {REAL_LANDSLIDE_CSV.name} with shape: {df.shape}")
     print(f"Landslide event balance: {df['landslide_event'].value_counts().to_dict()}")
     
     X = df[FEATURE_NAMES]
@@ -202,8 +164,12 @@ def train_and_evaluate():
             
     metadata["landslide_model"] = {
         "model_name": model_type,
-        "version": "1.0.0",
-        "dataset_type": "Synthetic Himalayan slope stability & precipitation trigger baseline (SIH Hackathon demo)",
+        "version": "2.0.0-uttarakhand",
+        "dataset_type": (
+            "Real historical Uttarakhand landslide dataset "
+            "(NASA Global Landslide Catalog filtered to Uttarakhand + Open-Meteo Historical Weather & "
+            "Copernicus DEM Elevation, 2013-2023 across all 13 districts)"
+        ),
         "features": FEATURE_NAMES,
         "test_metrics": {
             "precision": prec,
@@ -213,7 +179,11 @@ def train_and_evaluate():
             "confusion_matrix": cm
         },
         "feature_importances": importances,
-        "limitations": "Trained on synthetic slope mechanics for demonstration. Operational deployment requires integration with Geological Survey of India (GSI) landslide inventory."
+        "limitations": (
+            "Trained on real historical Uttarakhand landslide events (2013-2023) from the NASA Global Landslide Catalog "
+            "paired with Open-Meteo ERA5 weather and Copernicus DEM terrain across 13 district stations. "
+            "Operational deployment should integrate high-resolution Geological Survey of India (GSI) slope inventories."
+        )
     }
     
     with open(METADATA_OUT, "w") as f:

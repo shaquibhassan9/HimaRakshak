@@ -1,17 +1,182 @@
 """
-Hazard assessment, GIS spatial map layers, and community exposure endpoints.
+Hazard assessment, statewide 13-district live monitoring, GIS spatial map layers,
+and community exposure endpoints.
 """
+
+import asyncio
+import json
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Tuple
+
+import httpx
 from fastapi import APIRouter, Query
-from typing import Dict, Any
-from app.schemas import MultiHazardAssessment, ExposureSummary
-from app.services.risk_service import risk_service
+
+from app.config import settings
+from app.schemas import (
+    ExposureSummary,
+    FloodPredictionRequest,
+    LandslidePredictionRequest,
+    MultiHazardAssessment,
+)
+from app.services.flood_service import flood_service
 from app.services.gis_service import gis_service
+from app.services.landslide_service import landslide_service
+from app.services.risk_service import risk_service
+from app.services.weather_service import weather_service
 
 router = APIRouter(tags=["Hazard Assessment & GIS"])
+
+# 5-minute in-memory cache for the statewide 13-district live payload
+DISTRICTS_CACHE_TTL_SECONDS = 300
+_districts_live_cache: Optional[Tuple[datetime, Dict[str, Any]]] = None
+
+
+def _combine_operational_level(flood_cat: str, landslide_cat: str) -> str:
+    """Combine Flood and Landslide risk categories into one operational level."""
+    if flood_cat == "Critical" or landslide_cat == "Critical" or (flood_cat == "High" and landslide_cat == "High"):
+        return "CRITICAL"
+    if flood_cat == "High" or landslide_cat == "High":
+        return "WARNING"
+    if flood_cat == "Moderate" or landslide_cat == "Moderate":
+        return "WATCH"
+    return "NORMAL"
+
 
 @router.post("/hazards/assess", response_model=MultiHazardAssessment)
 async def assess_hazards():
     return await risk_service.assess_current_risk()
+
+
+@router.get("/hazards/districts-live")
+async def get_districts_live() -> Dict[str, Any]:
+    """
+    Fetch real-time Open-Meteo weather & river discharge concurrently for all
+    13 Uttarakhand districts (using httpx.AsyncClient + asyncio.gather with a
+    5-minute in-memory cache) and run real Flood & Landslide ML predictions.
+    """
+    global _districts_live_cache
+    now_utc = datetime.now(timezone.utc)
+
+    # Return cached payload when in live/normal mode and cache is fresh (< 5 minutes)
+    if (
+        weather_service.simulation_mode == "normal"
+        and _districts_live_cache is not None
+        and (now_utc - _districts_live_cache[0]).total_seconds() < DISTRICTS_CACHE_TTL_SECONDS
+    ):
+        cached_payload = dict(_districts_live_cache[1])
+        cached_payload["cached"] = True
+        return cached_payload
+
+    districts_path = settings.DATA_PATH / "uttarakhand_districts.json"
+    with open(districts_path, "r", encoding="utf-8") as f:
+        districts_meta: Dict[str, Dict[str, Any]] = json.load(f).get("districts", {})
+
+    district_items = list(districts_meta.items())
+
+    # Fetch all 13 districts concurrently over one shared AsyncClient connection pool
+    async with httpx.AsyncClient(timeout=12.0) as client:
+        weather_results = await asyncio.gather(
+            *[
+                weather_service.get_weather(
+                    lat=float(info["latitude"]),
+                    lon=float(info["longitude"]),
+                    client=client,
+                )
+                for _, info in district_items
+            ]
+        )
+
+    district_summaries: List[Dict[str, Any]] = []
+    modes_seen = set()
+
+    for (name, info), weather_resp in zip(district_items, weather_results):
+        acc = weather_resp.rainfall_accumulations
+        obs = weather_resp.current
+        modes_seen.add(weather_resp.data_mode)
+
+        r1h = float(acc.get("rainfall_1h_mm", 0.0))
+        r3h = float(acc.get("rainfall_3h_mm", 0.0))
+        r6h = float(acc.get("rainfall_6h_mm", 0.0))
+        r24h = float(acc.get("rainfall_24h_mm", 0.0))
+        r7d = float(acc.get("antecedent_rainfall_7d_mm", min(350.0, r24h * 1.8)))
+        next3h = float(acc.get("forecast_precip_next3h_mm", 0.0))
+        soil_m = float(acc.get("soil_moisture_fraction", 0.35))
+        river_q = float(acc.get("river_discharge_m3s", 15.0))
+        river_lvl = float(acc.get("river_level_m", 1.5))
+        river_chg = float(acc.get("river_level_change_1h_m", 0.0))
+
+        flood_req = FloodPredictionRequest(
+            rainfall_1h_mm=r1h,
+            rainfall_3h_mm=r3h,
+            rainfall_6h_mm=r6h,
+            rainfall_24h_mm=r24h,
+            forecast_precip_next3h_mm=next3h,
+            soil_moisture_fraction=soil_m,
+            river_level_m=river_lvl,
+            river_level_change_1h_m=river_chg,
+            elevation_m=float(info["elevation_m"]),
+            slope_degrees=float(info["slope_degrees"]),
+            distance_to_river_m=float(info["distance_to_river_m"]),
+        )
+        landslide_req = LandslidePredictionRequest(
+            rainfall_1h_mm=r1h,
+            rainfall_3h_mm=r3h,
+            rainfall_6h_mm=r6h,
+            rainfall_24h_mm=r24h,
+            antecedent_rainfall_7d_mm=r7d,
+            soil_moisture_fraction=soil_m,
+            slope_angle_degrees=float(info["slope_degrees"]),
+            elevation_m=float(info["elevation_m"]),
+            terrain_curvature=float(info["terrain_curvature"]),
+            historical_landslide_density=float(info["historical_landslide_density"]),
+        )
+
+        flood_pred = flood_service.predict_flood(flood_req)
+        landslide_pred = landslide_service.predict_landslide(landslide_req)
+        op_level = _combine_operational_level(flood_pred.risk_category, landslide_pred.risk_category)
+
+        district_summaries.append(
+            {
+                "district": name,
+                "latitude": float(info["latitude"]),
+                "longitude": float(info["longitude"]),
+                "elevation_m": float(info["elevation_m"]),
+                "slope_degrees": float(info["slope_degrees"]),
+                "river_basin": info.get("river_basin", "Himalayan Basin"),
+                "temperature_c": obs.temperature_c,
+                "humidity_pct": obs.humidity_pct,
+                "condition_text": obs.condition_text,
+                "rainfall_1h_mm": r1h,
+                "rainfall_6h_mm": r6h,
+                "rainfall_24h_mm": r24h,
+                "antecedent_rainfall_7d_mm": r7d,
+                "soil_moisture_fraction": soil_m,
+                "river_discharge_m3s": river_q,
+                "river_level_m": river_lvl,
+                "river_level_change_1h_m": river_chg,
+                "flood_probability": flood_pred.estimated_probability,
+                "flood_risk_category": flood_pred.risk_category,
+                "landslide_probability": landslide_pred.estimated_probability,
+                "landslide_risk_category": landslide_pred.risk_category,
+                "operational_level": op_level,
+                "data_mode": weather_resp.data_mode,
+            }
+        )
+
+    payload: Dict[str, Any] = {
+        "state": "Uttarakhand",
+        "total_districts": len(district_summaries),
+        "data_mode": "live" if "live" in modes_seen else "demo",
+        "cached": False,
+        "updated_at": now_utc.isoformat(),
+        "districts": district_summaries,
+    }
+
+    if weather_service.simulation_mode == "normal":
+        _districts_live_cache = (now_utc, payload)
+
+    return payload
+
 
 @router.get("/hazards/map")
 async def get_hazard_map_layers(
@@ -19,13 +184,14 @@ async def get_hazard_map_layers(
 ) -> Dict[str, Any]:
     flood_active = operational_level in ["WARNING", "CRITICAL"]
     landslide_active = operational_level in ["WARNING", "CRITICAL"]
-    
+
     return {
         "locations": gis_service.get_locations(),
         "shelters": gis_service.get_shelters(),
         "roads": gis_service.get_roads(),
-        "hazard_polygons": gis_service.get_hazard_polygons(flood_active, landslide_active)
+        "hazard_polygons": gis_service.get_hazard_polygons(flood_active, landslide_active),
     }
+
 
 @router.get("/exposure", response_model=ExposureSummary)
 async def get_exposure_summary(

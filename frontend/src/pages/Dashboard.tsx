@@ -29,6 +29,7 @@ interface DashboardProps {
   assessment: any;
   weather: any;
   mapData: any;
+  districtRisks?: any;
   exposure: any;
   alerts: any[];
   onNavigate: (page: NavPage) => void;
@@ -42,6 +43,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   assessment,
   weather,
   mapData,
+  districtRisks,
   exposure,
   alerts,
   onNavigate,
@@ -180,6 +182,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <HazardMap
             operationalLevel={assessment?.operational_level}
             mapData={mapData}
+            districtRisks={districtRisks}
             isFullHeight={false}
           />
 

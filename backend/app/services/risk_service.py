@@ -28,43 +28,45 @@ class RiskService:
         # 1. Fetch current weather inputs if not provided explicitly
         weather_resp = await weather_service.get_weather()
         acc = weather_resp.rainfall_accumulations
-        r1h = acc.get("rainfall_1h_mm", 6.5)
-        r3h = acc.get("rainfall_3h_mm", 14.2)
-        r6h = acc.get("rainfall_6h_mm", 24.8)
-        r24h = acc.get("rainfall_24h_mm", 48.0)
+        r1h = acc.get("rainfall_1h_mm", 0.0)
+        r3h = acc.get("rainfall_3h_mm", 0.0)
+        r6h = acc.get("rainfall_6h_mm", 0.0)
+        r24h = acc.get("rainfall_24h_mm", 0.0)
 
-        # Default flood inputs derived from meteorological telemetry
+        # Use real Open-Meteo hydrology/soil/antecedent values when live; otherwise fallback proxies for simulation
         if flood_req is None:
-            # Gauge level proxy increases with 6h rainfall
-            river_level = 3.2 + (r6h / 40.0) * 2.8
-            surge_rate = max(-0.1, (r1h / 20.0) * 0.9)
+            river_level = acc.get("river_level_m", 3.2 + (r6h / 40.0) * 2.8)
+            surge_rate = acc.get("river_level_change_1h_m", max(-0.1, (r1h / 20.0) * 0.9))
+            next3h = acc.get("forecast_precip_next3h_mm", r1h * 1.5)
+            soil_m = acc.get("soil_moisture_fraction", min(0.98, 0.45 + (r24h / 200.0) * 0.4))
             flood_req = FloodPredictionRequest(
                 rainfall_1h_mm=r1h,
                 rainfall_3h_mm=r3h,
                 rainfall_6h_mm=r6h,
                 rainfall_24h_mm=r24h,
-                forecast_precip_next3h_mm=r1h * 1.5,
-                soil_moisture_fraction=min(0.98, 0.45 + (r24h / 200.0) * 0.4),
-                river_level_m=round(river_level, 2),
-                river_level_change_1h_m=round(surge_rate, 2),
-                elevation_m=1100.0,
-                slope_degrees=24.0,
-                distance_to_river_m=90.0
+                forecast_precip_next3h_mm=round(next3h, 2),
+                soil_moisture_fraction=round(soil_m, 4),
+                river_level_m=round(river_level, 3),
+                river_level_change_1h_m=round(surge_rate, 4),
+                elevation_m=1282.0,
+                slope_degrees=16.88,
+                distance_to_river_m=180.0
             )
 
         if landslide_req is None:
-            antecedent_7d = min(350.0, 90.0 + r24h * 1.8)
+            antecedent_7d = acc.get("antecedent_rainfall_7d_mm", min(350.0, 90.0 + r24h * 1.8))
+            soil_m = acc.get("soil_moisture_fraction", min(0.98, 0.50 + (r24h / 200.0) * 0.4))
             landslide_req = LandslidePredictionRequest(
                 rainfall_1h_mm=r1h,
                 rainfall_3h_mm=r3h,
                 rainfall_6h_mm=r6h,
                 rainfall_24h_mm=r24h,
-                antecedent_rainfall_7d_mm=round(antecedent_7d, 1),
-                soil_moisture_fraction=min(0.98, 0.50 + (r24h / 200.0) * 0.4),
-                slope_angle_degrees=34.0,
-                elevation_m=1450.0,
-                terrain_curvature=0.15,
-                historical_landslide_density=0.45
+                antecedent_rainfall_7d_mm=round(antecedent_7d, 2),
+                soil_moisture_fraction=round(soil_m, 4),
+                slope_angle_degrees=16.88,
+                elevation_m=1282.0,
+                terrain_curvature=-0.0777,
+                historical_landslide_density=0.9304
             )
 
         # 2. Run both machine learning predictions

@@ -66,6 +66,7 @@ export const api = {
 
   // Multi-Hazard Risk & GIS
   assessHazards: () => request<any>('/hazards/assess', { method: 'POST' }),
+  getDistrictsLive: () => request<any>('/hazards/districts-live'),
   getHazardMap: (operationalLevel: string = 'NORMAL') =>
     request<any>(`/hazards/map?operational_level=${operationalLevel}`),
   getExposure: (operationalLevel: string = 'NORMAL') =>

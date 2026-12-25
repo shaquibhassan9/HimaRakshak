@@ -38,12 +38,12 @@ def evaluate_models():
     landslide_features = landslide_artifact["feature_names"]
     
     # Test sample inference
-    print("\n--- Test Sample 1: Baseline / Moderate Weather ---")
-    sample_flood_normal = np.array([[8.0, 15.0, 22.0, 35.0, 5.0, 0.45, 3.2, 0.1, 1400.0, 18.0, 250.0]])
+    print("\n--- Test Sample 1: Baseline / Normal Uttarakhand Weather ---")
+    sample_flood_normal = np.array([[0.0, 0.0, 0.0, 0.5, 0.0, 0.30, 1.3, 0.0, 1282.0, 16.88, 180.0]])
     flood_prob_normal = flood_model.predict_proba(sample_flood_normal)[0, 1]
     print(f"Normal conditions Flood Probability: {flood_prob_normal:.3f}")
     
-    sample_landslide_normal = np.array([[8.0, 15.0, 22.0, 35.0, 45.0, 0.50, 22.0, 1400.0, 0.05, 0.2]])
+    sample_landslide_normal = np.array([[0.0, 0.2, 0.5, 2.0, 12.0, 0.35, 12.0, 1400.0, 0.01, 0.2]])
     landslide_prob_normal = landslide_model.predict_proba(sample_landslide_normal)[0, 1]
     print(f"Normal conditions Landslide Probability: {landslide_prob_normal:.3f}")
     

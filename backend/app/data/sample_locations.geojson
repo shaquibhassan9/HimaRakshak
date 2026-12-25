@@ -1,16 +1,22 @@
 {
   "type": "FeatureCollection",
   "metadata": {
-    "study_region": "Uttarakhand - Chamoli / Alaknanda Corridor",
-    "description": "Representative study settlements for SIH HimaRakshak prototype",
-    "is_demonstration_dataset": true,
-    "last_updated": "2026-10-28T12:00:00Z"
+    "study_region": "Uttarakhand - All 13 Districts (with Chamoli / Alaknanda Routing Corridor)",
+    "description": "Chamoli routing settlements plus all 13 Uttarakhand district monitoring stations",
+    "is_demonstration_dataset": false,
+    "last_updated": "2026-12-09T16:39:39Z"
   },
   "features": [
     {
       "type": "Feature",
       "id": "vil_joshimath",
-      "geometry": { "type": "Point", "coordinates": [79.5658, 30.5564] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.5658,
+          30.5564
+        ]
+      },
       "properties": {
         "id": "vil_joshimath",
         "name": "Joshimath Upper Town",
@@ -28,7 +34,13 @@
     {
       "type": "Feature",
       "id": "vil_helang",
-      "geometry": { "type": "Point", "coordinates": [79.5120, 30.5284] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.512,
+          30.5284
+        ]
+      },
       "properties": {
         "id": "vil_helang",
         "name": "Helang Valley",
@@ -46,7 +58,13 @@
     {
       "type": "Feature",
       "id": "vil_pipalkoti",
-      "geometry": { "type": "Point", "coordinates": [79.4300, 30.4300] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.43,
+          30.43
+        ]
+      },
       "properties": {
         "id": "vil_pipalkoti",
         "name": "Pipalkoti Valley",
@@ -64,7 +82,13 @@
     {
       "type": "Feature",
       "id": "vil_chamoli",
-      "geometry": { "type": "Point", "coordinates": [79.3300, 30.4000] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.33,
+          30.4
+        ]
+      },
       "properties": {
         "id": "vil_chamoli",
         "name": "Chamoli - Gopeshwar",
@@ -82,7 +106,13 @@
     {
       "type": "Feature",
       "id": "vil_nandaprayag",
-      "geometry": { "type": "Point", "coordinates": [79.3200, 30.3300] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.32,
+          30.33
+        ]
+      },
       "properties": {
         "id": "vil_nandaprayag",
         "name": "Nandaprayag Confluence",
@@ -100,7 +130,13 @@
     {
       "type": "Feature",
       "id": "vil_karnaprayag",
-      "geometry": { "type": "Point", "coordinates": [79.2200, 30.2600] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.22,
+          30.26
+        ]
+      },
       "properties": {
         "id": "vil_karnaprayag",
         "name": "Karnaprayag Town",
@@ -118,7 +154,13 @@
     {
       "type": "Feature",
       "id": "vil_gauchar",
-      "geometry": { "type": "Point", "coordinates": [79.1550, 30.2850] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.155,
+          30.285
+        ]
+      },
       "properties": {
         "id": "vil_gauchar",
         "name": "Gauchar Valley & Airstrip",
@@ -136,7 +178,13 @@
     {
       "type": "Feature",
       "id": "vil_rudraprayag",
-      "geometry": { "type": "Point", "coordinates": [78.9811, 30.2844] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          78.9811,
+          30.2844
+        ]
+      },
       "properties": {
         "id": "vil_rudraprayag",
         "name": "Rudraprayag Main Confluence",
@@ -154,7 +202,13 @@
     {
       "type": "Feature",
       "id": "vil_tilwara",
-      "geometry": { "type": "Point", "coordinates": [78.9850, 30.3470] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          78.985,
+          30.347
+        ]
+      },
       "properties": {
         "id": "vil_tilwara",
         "name": "Tilwara Mandakini",
@@ -172,7 +226,13 @@
     {
       "type": "Feature",
       "id": "vil_guptkashi",
-      "geometry": { "type": "Point", "coordinates": [79.0768, 30.5229] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.0768,
+          30.5229
+        ]
+      },
       "properties": {
         "id": "vil_guptkashi",
         "name": "Guptkashi Ridge",
@@ -185,6 +245,357 @@
         "slope_degrees": 23.0,
         "primary_shelter_id": "shelter_rudraprayag_sports",
         "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_chamoli",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.3308,
+          30.4124
+        ]
+      },
+      "properties": {
+        "id": "dist_chamoli",
+        "name": "Chamoli District HQ",
+        "district": "Chamoli",
+        "category": "District Monitoring Station",
+        "elevation_m": 1282.0,
+        "population": 21400,
+        "vulnerable_pop": 3210,
+        "river_basin": "Alaknanda",
+        "distance_to_river_m": 180.0,
+        "slope_degrees": 16.88,
+        "terrain_curvature": -0.0777,
+        "historical_landslide_density": 0.9304,
+        "primary_shelter_id": "shelter_chamoli_polytechnic",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_rudraprayag",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          78.9811,
+          30.2844
+        ]
+      },
+      "properties": {
+        "id": "dist_rudraprayag",
+        "name": "Rudraprayag District HQ",
+        "district": "Rudraprayag",
+        "category": "District Monitoring Station",
+        "elevation_m": 697.0,
+        "population": 9300,
+        "vulnerable_pop": 1395,
+        "river_basin": "Alaknanda / Mandakini",
+        "distance_to_river_m": 50.0,
+        "slope_degrees": 6.47,
+        "terrain_curvature": -0.0446,
+        "historical_landslide_density": 0.363,
+        "primary_shelter_id": "shelter_rudraprayag_sports",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_uttarkashi",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          78.4354,
+          30.7268
+        ]
+      },
+      "properties": {
+        "id": "dist_uttarkashi",
+        "name": "Uttarkashi District HQ",
+        "district": "Uttarkashi",
+        "category": "District Monitoring Station",
+        "elevation_m": 1124.0,
+        "population": 17500,
+        "vulnerable_pop": 2625,
+        "river_basin": "Bhagirathi",
+        "distance_to_river_m": 120.0,
+        "slope_degrees": 2.98,
+        "terrain_curvature": -0.061,
+        "historical_landslide_density": 0.95,
+        "primary_shelter_id": "shelter_uttarkashi_gyansu",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_tehri_garhwal",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          78.48,
+          30.39
+        ]
+      },
+      "properties": {
+        "id": "dist_tehri_garhwal",
+        "name": "Tehri Garhwal District HQ",
+        "district": "Tehri Garhwal",
+        "category": "District Monitoring Station",
+        "elevation_m": 814.0,
+        "population": 24000,
+        "vulnerable_pop": 3600,
+        "river_basin": "Bhagirathi / Bhilangna",
+        "distance_to_river_m": 240.0,
+        "slope_degrees": 0.0,
+        "terrain_curvature": -0.0,
+        "historical_landslide_density": 0.3043,
+        "primary_shelter_id": "shelter_tehri_newtehri",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_pauri_garhwal",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          78.7808,
+          30.1469
+        ]
+      },
+      "properties": {
+        "id": "dist_pauri_garhwal",
+        "name": "Pauri Garhwal District HQ",
+        "district": "Pauri Garhwal",
+        "category": "District Monitoring Station",
+        "elevation_m": 1499.0,
+        "population": 25400,
+        "vulnerable_pop": 3810,
+        "river_basin": "Alaknanda / Nayar",
+        "distance_to_river_m": 450.0,
+        "slope_degrees": 22.33,
+        "terrain_curvature": -0.0454,
+        "historical_landslide_density": 0.1478,
+        "primary_shelter_id": "shelter_pauri_kandoliya",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_dehradun",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          78.0322,
+          30.3165
+        ]
+      },
+      "properties": {
+        "id": "dist_dehradun",
+        "name": "Dehradun District HQ",
+        "district": "Dehradun",
+        "category": "District Monitoring Station",
+        "elevation_m": 652.0,
+        "population": 578000,
+        "vulnerable_pop": 86700,
+        "river_basin": "Tons / Song",
+        "distance_to_river_m": 320.0,
+        "slope_degrees": 1.13,
+        "terrain_curvature": 0.002,
+        "historical_landslide_density": 0.3239,
+        "primary_shelter_id": "shelter_dehradun_rajpur",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_haridwar",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          78.1642,
+          29.9457
+        ]
+      },
+      "properties": {
+        "id": "dist_haridwar",
+        "name": "Haridwar District HQ",
+        "district": "Haridwar",
+        "category": "District Monitoring Station",
+        "elevation_m": 294.0,
+        "population": 228800,
+        "vulnerable_pop": 34320,
+        "river_basin": "Ganga",
+        "distance_to_river_m": 110.0,
+        "slope_degrees": 1.74,
+        "terrain_curvature": 0.0068,
+        "historical_landslide_density": 0.2261,
+        "primary_shelter_id": "shelter_haridwar_mansadevi",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_pithoragarh",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          80.2182,
+          29.5829
+        ]
+      },
+      "properties": {
+        "id": "dist_pithoragarh",
+        "name": "Pithoragarh District HQ",
+        "district": "Pithoragarh",
+        "category": "District Monitoring Station",
+        "elevation_m": 1581.0,
+        "population": 56000,
+        "vulnerable_pop": 8400,
+        "river_basin": "Kali / Gori",
+        "distance_to_river_m": 380.0,
+        "slope_degrees": 3.44,
+        "terrain_curvature": -0.0151,
+        "historical_landslide_density": 0.3043,
+        "primary_shelter_id": "shelter_pithoragarh_chandak",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_bageshwar",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.7713,
+          29.8362
+        ]
+      },
+      "properties": {
+        "id": "dist_bageshwar",
+        "name": "Bageshwar District HQ",
+        "district": "Bageshwar",
+        "category": "District Monitoring Station",
+        "elevation_m": 870.0,
+        "population": 9100,
+        "vulnerable_pop": 1365,
+        "river_basin": "Saryu / Gomti",
+        "distance_to_river_m": 90.0,
+        "slope_degrees": 5.15,
+        "terrain_curvature": -0.0765,
+        "historical_landslide_density": 0.187,
+        "primary_shelter_id": "shelter_bageshwar_kanda",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_almora",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.6467,
+          29.5892
+        ]
+      },
+      "properties": {
+        "id": "dist_almora",
+        "name": "Almora District HQ",
+        "district": "Almora",
+        "category": "District Monitoring Station",
+        "elevation_m": 1618.0,
+        "population": 34100,
+        "vulnerable_pop": 5115,
+        "river_basin": "Kosi / Suyal",
+        "distance_to_river_m": 410.0,
+        "slope_degrees": 6.59,
+        "terrain_curvature": 0.0773,
+        "historical_landslide_density": 0.2065,
+        "primary_shelter_id": "shelter_almora_kasar",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_champawat",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          80.0911,
+          29.3363
+        ]
+      },
+      "properties": {
+        "id": "dist_champawat",
+        "name": "Champawat District HQ",
+        "district": "Champawat",
+        "category": "District Monitoring Station",
+        "elevation_m": 1661.0,
+        "population": 4800,
+        "vulnerable_pop": 720,
+        "river_basin": "Kali / Lohawati",
+        "distance_to_river_m": 360.0,
+        "slope_degrees": 3.41,
+        "terrain_curvature": 0.0594,
+        "historical_landslide_density": 0.1087,
+        "primary_shelter_id": "shelter_champawat_mayawati",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_nainital",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.4542,
+          29.3919
+        ]
+      },
+      "properties": {
+        "id": "dist_nainital",
+        "name": "Nainital District HQ",
+        "district": "Nainital",
+        "category": "District Monitoring Station",
+        "elevation_m": 1966.0,
+        "population": 41400,
+        "vulnerable_pop": 6210,
+        "river_basin": "Kosi / Gaula",
+        "distance_to_river_m": 290.0,
+        "slope_degrees": 6.26,
+        "terrain_curvature": -0.1654,
+        "historical_landslide_density": 0.2065,
+        "primary_shelter_id": "shelter_nainital_snowview",
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dist_udham_singh_nagar",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.4141,
+          28.9875
+        ]
+      },
+      "properties": {
+        "id": "dist_udham_singh_nagar",
+        "name": "Udham Singh Nagar District HQ",
+        "district": "Udham Singh Nagar",
+        "category": "District Monitoring Station",
+        "elevation_m": 216.0,
+        "population": 140900,
+        "vulnerable_pop": 21135,
+        "river_basin": "Sharda / Gaula",
+        "distance_to_river_m": 210.0,
+        "slope_degrees": 0.17,
+        "terrain_curvature": 0.0028,
+        "historical_landslide_density": 0.0891,
+        "primary_shelter_id": "shelter_usnagar_pantnagar",
+        "is_simulated": false
       }
     }
   ]

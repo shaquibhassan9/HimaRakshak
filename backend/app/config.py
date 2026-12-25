@@ -4,12 +4,12 @@ Reads configuration from environment variables with sensible defaults.
 """
 import os
 from pathlib import Path
-
+from dotenv import load_dotenv
 # Resolve base directories
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BACKEND_DIR / "app" / "data"
 MODELS_DIR = BACKEND_DIR / "app" / "data"
-
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 class Settings:
     # Project Info
     PROJECT_NAME: str = "HimaRakshak Early Warning System"

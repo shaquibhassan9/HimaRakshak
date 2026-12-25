@@ -160,6 +160,7 @@ class EvacuationRouteRequest(BaseModel):
     avoid_closed_roads: bool = True
 
 class RouteSegment(BaseModel):
+    edge_id: Optional[str] = None
     from_node: str
     to_node: str
     road_name: str

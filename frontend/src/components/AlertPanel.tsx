@@ -76,8 +76,14 @@ export const AlertPanel: React.FC<AlertPanelProps> = ({
                   >
                     {alert.verification_status}
                   </span>
-                  <span className="rounded bg-amber-950/60 px-1 py-0.5 text-[9px] font-mono font-bold text-amber-400 border border-amber-900/60">
-                    DEMO
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[9px] font-mono font-bold border ${
+                      alert.data_mode === 'live'
+                        ? 'bg-emerald-950/70 text-emerald-300 border-emerald-700/70'
+                        : 'bg-amber-950/60 text-amber-400 border-amber-900/60'
+                    }`}
+                  >
+                    {alert.data_mode === 'live' ? 'LIVE' : 'DEMO'}
                   </span>
                 </div>
               </div>

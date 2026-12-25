@@ -17,7 +17,7 @@ export function App() {
   const [currentPage, setCurrentPage] = useState<NavPage>('overview');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [selectedRegion, setSelectedRegion] = useState('Chamoli - Alaknanda Basin');
+  const [selectedRegion, setSelectedRegion] = useState('Uttarakhand - All 13 Districts');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +26,7 @@ export function App() {
   const [assessment, setAssessment] = useState<any>(null);
   const [weather, setWeather] = useState<any>(null);
   const [mapData, setMapData] = useState<any>(null);
+  const [districtRisks, setDistrictRisks] = useState<any>(null);
   const [exposure, setExposure] = useState<any>(null);
   const [alerts, setAlerts] = useState<any[]>([]);
   const [closedRoads, setClosedRoads] = useState<any[]>([]);
@@ -38,10 +39,11 @@ export function App() {
   const loadDashboardData = async () => {
     try {
       setError(null);
-      const [assessRes, weatherRes, mapRes, exposureRes, alertsRes, closuresRes] = await Promise.all([
+      const [assessRes, weatherRes, mapRes, districtsRes, exposureRes, alertsRes, closuresRes] = await Promise.all([
         api.assessHazards(),
         api.getWeather(),
         api.getHazardMap(),
+        api.getDistrictsLive().catch(() => null),
         api.getExposure(),
         api.getAlerts(),
         api.getClosedRoads()
@@ -50,6 +52,7 @@ export function App() {
       setAssessment(assessRes);
       setWeather(weatherRes);
       setMapData(mapRes);
+      setDistrictRisks(districtsRes);
       setExposure(exposureRes);
       setAlerts(alertsRes);
       setClosedRoads(closuresRes);
@@ -97,8 +100,12 @@ export function App() {
     try {
       setIsSimulating(true);
       await api.simulateRoadClosureDemo('edge_chamoli_nandaprayag');
-      const closures = await api.getClosedRoads();
+      const [closures, updatedAlerts] = await Promise.all([
+        api.getClosedRoads(),
+        api.getAlerts()
+      ]);
       setClosedRoads(closures);
+      setAlerts(updatedAlerts);
 
       setIsCalculatingRoute(true);
       const newRoute = await api.calculateRoute('vil_chamoli', 'shelter_karnaprayag_inter');
@@ -139,18 +146,25 @@ export function App() {
   };
 
   // Road closure simulation from Evacuation page
-  const handleSimulateRoadClosureExplicit = async (edgeId: string = 'edge_chamoli_nandaprayag') => {
+  const handleSimulateRoadClosureExplicit = async (
+    edgeId: string = 'edge_chamoli_nandaprayag',
+    originNodeId?: string,
+    destShelterId?: string
+  ) => {
     try {
-      await api.simulateRoadClosure(edgeId, true, 'Massive Rockfall blocking both lanes of NH-07');
-      const closures = await api.getClosedRoads();
+      await api.simulateRoadClosure(edgeId, true, 'Simulated debris flow / landslide blockage');
+      const [closures, updatedAlerts] = await Promise.all([
+        api.getClosedRoads(),
+        api.getAlerts()
+      ]);
       setClosedRoads(closures);
+      setAlerts(updatedAlerts);
 
-      if (routeData) {
-        setIsCalculatingRoute(true);
-        const newRoute = await api.calculateRoute(routeData.path_nodes[0] || 'vil_chamoli');
-        setRouteData(newRoute);
-        setIsCalculatingRoute(false);
-      }
+      const targetOrigin = originNodeId || routeData?.path_nodes?.[0] || 'vil_chamoli';
+      setIsCalculatingRoute(true);
+      const newRoute = await api.calculateRoute(targetOrigin, destShelterId);
+      setRouteData(newRoute);
+      setIsCalculatingRoute(false);
     } catch (err) {
       console.error('Road closure error:', err);
       setIsCalculatingRoute(false);
@@ -158,16 +172,17 @@ export function App() {
   };
 
   // Reset closures handler
-  const handleResetClosures = async () => {
+  const handleResetClosures = async (originNodeId?: string, destShelterId?: string) => {
     try {
       await api.resetClosures();
       setClosedRoads([]);
-      if (routeData) {
-        setIsCalculatingRoute(true);
-        const newRoute = await api.calculateRoute(routeData.path_nodes[0] || 'vil_chamoli');
-        setRouteData(newRoute);
-        setIsCalculatingRoute(false);
-      }
+      const updatedAlerts = await api.getAlerts();
+      setAlerts(updatedAlerts);
+      const targetOrigin = originNodeId || routeData?.path_nodes?.[0] || 'vil_chamoli';
+      setIsCalculatingRoute(true);
+      const newRoute = await api.calculateRoute(targetOrigin, destShelterId);
+      setRouteData(newRoute);
+      setIsCalculatingRoute(false);
     } catch (err) {
       console.error('Failed to reset closures:', err);
       setIsCalculatingRoute(false);
@@ -258,6 +273,7 @@ export function App() {
                   assessment={assessment}
                   weather={weather}
                   mapData={mapData}
+                  districtRisks={districtRisks}
                   exposure={exposure}
                   alerts={alerts}
                   onNavigate={(page) => setCurrentPage(page)}
@@ -272,6 +288,7 @@ export function App() {
                 <HazardMapPage
                   operationalLevel={assessment?.operational_level || 'NORMAL'}
                   mapData={mapData}
+                  districtRisks={districtRisks}
                   exposure={exposure}
                   onNavigate={(page) => setCurrentPage(page)}
                 />
@@ -292,6 +309,7 @@ export function App() {
                   routeData={routeData}
                   closedRoads={closedRoads}
                   mapData={mapData}
+                  districtRisks={districtRisks}
                   isCalculating={isCalculatingRoute}
                   onCalculateRoute={handleCalculateRoute}
                   onSimulateRoadClosure={handleSimulateRoadClosureExplicit}

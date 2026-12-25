@@ -44,3 +44,13 @@ dist-ssr/
 # Operating System
 .DS_Store
 Thumbs.db
+
+# HimaRakshak Local Environment, Raw Data & Report Artifacts
+backend/app/data/raw/
+backend/.env
+backend/venv/
+frontend/node_modules/
+__pycache__/
+*.pyc
+report_gen/
+HimaRakshak_Project_Report_Revised12.pdf

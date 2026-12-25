@@ -32,8 +32,9 @@ async def simulate_heavy_rainfall(req: HeavyRainfallSimulationRequest = HeavyRai
     
     # Assess updated risk
     assessment = await risk_service.assess_current_risk()
-    
-    # Auto-generate draft alert for dashboard review
+
+    # Inject standard DEMO scenario alerts + auto-generate draft alert
+    alert_service.inject_demo_scenario_alerts()
     draft_alert = alert_service.generate_draft_from_hazard(
         hazard_type="MULTI_HAZARD",
         area="Chamoli - Alaknanda Gorge Basin",
@@ -61,6 +62,7 @@ def simulate_road_closure(
     Closes a key demonstration road segment to demonstrate dynamic route recalculation.
     """
     routing_service.simulate_closure(edge_id=edge_id, is_closed=True, reason=reason)
+    alert_service.inject_demo_scenario_alerts()
     return {
         "status": "ROAD_CLOSED",
         "edge_id": edge_id,

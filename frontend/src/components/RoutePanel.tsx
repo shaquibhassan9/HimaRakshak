@@ -1,16 +1,12 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Compass,
-  MapPin,
-  Shield,
-  Clock,
   AlertTriangle,
   RotateCcw,
   Ban,
   Radio,
   ArrowRight,
-  CheckCircle2,
-  HelpCircle
+  Activity
 } from 'lucide-react';
 import { RiskBadge } from './RiskBadge';
 
@@ -19,10 +15,13 @@ interface RoutePanelProps {
   shelters: any[];
   routeData: any | null;
   closedRoads: any[];
+  districtRisks?: {
+    districts?: any[];
+  } | null;
   isCalculating: boolean;
   onCalculateRoute: (startNodeId: string, destShelterId?: string) => void;
-  onSimulateRoadClosure: (edgeId?: string) => void;
-  onResetClosures: () => void;
+  onSimulateRoadClosure: (edgeId?: string, originNodeId?: string, destShelterId?: string) => void;
+  onResetClosures: (originNodeId?: string, destShelterId?: string) => void;
 }
 
 export const RoutePanel: React.FC<RoutePanelProps> = ({
@@ -30,16 +29,66 @@ export const RoutePanel: React.FC<RoutePanelProps> = ({
   shelters,
   routeData,
   closedRoads,
+  districtRisks,
   isCalculating,
   onCalculateRoute,
   onSimulateRoadClosure,
   onResetClosures
 }) => {
-  const [startNode, setStartNode] = useState<string>('vil_chamoli');
-  const [destShelter, setDestShelter] = useState<string>('shelter_karnaprayag_inter');
+  const [startNode, setStartNode] = useState<string>('dist_chamoli');
+  const [destShelter, setDestShelter] = useState<string>('shelter_chamoli_polytechnic');
+
+  const districtLocations = useMemo(
+    () => locations.filter((loc) => String(loc.properties?.id || '').startsWith('dist_')),
+    [locations]
+  );
+  const villageLocations = useMemo(
+    () => locations.filter((loc) => !String(loc.properties?.id || '').startsWith('dist_')),
+    [locations]
+  );
+
+  const selectedLocProps = useMemo(() => {
+    const match = locations.find((loc) => loc.properties?.id === startNode);
+    return match?.properties || {};
+  }, [locations, startNode]);
+
+  // Match live Open-Meteo risk for the selected district (or Chamoli for vil_* corridor)
+  const selectedLiveRisk = useMemo(() => {
+    const list = districtRisks?.districts || [];
+    if (!list.length) return null;
+    const distName = selectedLocProps.district || 'Chamoli';
+    return (
+      list.find(
+        (d: any) =>
+          d.district === distName ||
+          `dist_${String(d.district || '').toLowerCase().replace(/\s+/g, '_')}` === startNode
+      ) || list[0]
+    );
+  }, [districtRisks, selectedLocProps, startNode]);
+
+  const handleOriginChange = (newOriginId: string) => {
+    setStartNode(newOriginId);
+    const match = locations.find((loc) => loc.properties?.id === newOriginId);
+    const primaryShelter = match?.properties?.primary_shelter_id;
+    if (primaryShelter) {
+      setDestShelter(primaryShelter);
+      onCalculateRoute(newOriginId, primaryShelter);
+    } else {
+      onCalculateRoute(newOriginId, destShelter);
+    }
+  };
 
   const handleCompute = () => {
-    onCalculateRoute(startNode, destShelter);
+    onCalculateRoute(startNode, destShelter || undefined);
+  };
+
+  const handleSimulateBlock = () => {
+    const activeEdgeId = routeData?.segments?.[0]?.edge_id || 'edge_chamoli_nandaprayag';
+    onSimulateRoadClosure(activeEdgeId, startNode, destShelter || undefined);
+  };
+
+  const handleReset = () => {
+    onResetClosures(startNode, destShelter || undefined);
   };
 
   const isNoSafeRoute = routeData?.status === 'NO_SAFE_ROUTE';
@@ -55,7 +104,7 @@ export const RoutePanel: React.FC<RoutePanelProps> = ({
           <div>
             <h3 className="font-bold text-white text-base">Evacuation Route Optimizer</h3>
             <p className="text-[11px] text-slate-400">
-              Multi-Hazard Dijkstra Engine (NetworkX) with dynamic detour recalculation
+              13-District Multi-Hazard Dijkstra Engine with live Open-Meteo risk weighting
             </p>
           </div>
         </div>
@@ -65,21 +114,37 @@ export const RoutePanel: React.FC<RoutePanelProps> = ({
       <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
         <div>
           <label className="block text-xs font-semibold text-slate-300 mb-1">
-            Origin Settlement / Village
+            Origin District / Corridor Settlement
           </label>
           <select
             value={startNode}
-            onChange={(e) => setStartNode(e.target.value)}
+            onChange={(e) => handleOriginChange(e.target.value)}
             className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-200 focus:border-cyan-500 focus:outline-none"
           >
-            {locations.map((loc) => {
-              const props = loc.properties || {};
-              return (
-                <option key={props.id} value={props.id}>
-                  {props.name} (Pop: {props.population?.toLocaleString()})
-                </option>
-              );
-            })}
+            {districtLocations.length > 0 && (
+              <optgroup label="All 13 Uttarakhand Districts">
+                {districtLocations.map((loc) => {
+                  const props = loc.properties || {};
+                  return (
+                    <option key={props.id} value={props.id}>
+                      {props.district || props.name} ({props.elevation_m}m)
+                    </option>
+                  );
+                })}
+              </optgroup>
+            )}
+            {villageLocations.length > 0 && (
+              <optgroup label="Chamoli / Rudraprayag Corridor Villages">
+                {villageLocations.map((loc) => {
+                  const props = loc.properties || {};
+                  return (
+                    <option key={props.id} value={props.id}>
+                      {props.name} (Pop: {props.population?.toLocaleString()})
+                    </option>
+                  );
+                })}
+              </optgroup>
+            )}
           </select>
         </div>
 
@@ -104,6 +169,41 @@ export const RoutePanel: React.FC<RoutePanelProps> = ({
         </div>
       </div>
 
+      {/* Live Risk Snapshot for Selected Origin */}
+      {selectedLiveRisk && (
+        <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/75 p-3">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
+              <Activity className="h-3.5 w-3.5 text-cyan-400" />
+              <span>{selectedLiveRisk.district} Live Risk Context</span>
+            </span>
+            <RiskBadge level={selectedLiveRisk.operational_level || 'NORMAL'} size="sm" />
+          </div>
+          <div className="grid grid-cols-4 gap-2 text-[11px] font-mono">
+            <div>
+              <span className="text-slate-500 block text-[9px]">FLOOD</span>
+              <span className="text-sky-300 font-bold">
+                {Math.round(selectedLiveRisk.flood_probability * 100)}%
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 block text-[9px]">LANDSLIDE</span>
+              <span className="text-rose-300 font-bold">
+                {Math.round(selectedLiveRisk.landslide_probability * 100)}%
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 block text-[9px]">RAIN 24H</span>
+              <span className="text-white font-bold">{selectedLiveRisk.rainfall_24h_mm} mm</span>
+            </div>
+            <div>
+              <span className="text-slate-500 block text-[9px]">RIVER</span>
+              <span className="text-cyan-300 font-bold">{selectedLiveRisk.river_level_m} m</span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Action Buttons: Compute & Simulation Controls */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button
@@ -116,16 +216,16 @@ export const RoutePanel: React.FC<RoutePanelProps> = ({
         </button>
 
         <button
-          onClick={() => onSimulateRoadClosure('edge_chamoli_nandaprayag')}
+          onClick={handleSimulateBlock}
           className="inline-flex items-center gap-1.5 rounded-lg border border-rose-800/80 bg-rose-950/80 px-3 py-2.5 text-xs font-bold text-rose-200 hover:bg-rose-900 transition-colors"
         >
           <Ban className="h-4 w-4 text-rose-400" />
-          <span>Simulate Road Closure</span>
+          <span>Simulate Road Block</span>
         </button>
 
         {closedRoads.length > 0 && (
           <button
-            onClick={onResetClosures}
+            onClick={handleReset}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2.5 text-xs font-semibold text-slate-300 hover:bg-slate-700"
           >
             <RotateCcw className="h-4 w-4" />
@@ -226,8 +326,8 @@ export const RoutePanel: React.FC<RoutePanelProps> = ({
           {routeData.closed_roads_encountered?.length > 0 && (
             <div className="rounded-lg border border-amber-600/70 bg-amber-950/40 p-3 text-xs text-amber-200">
               <strong className="text-amber-300">DYNAMIC DETOUR IN EFFECT: </strong>
-              The standard river-gorge route was avoided due to road closure. Traffic has been
-              rerouted via the higher-elevation MDR-27 Pokhari ridge bypass corridor.
+              The blocked primary corridor was avoided. Traffic has been rerouted via the safest
+              available bypass corridor to <strong>{routeData.destination_name}</strong>.
             </div>
           )}
 
@@ -246,7 +346,11 @@ export const RoutePanel: React.FC<RoutePanelProps> = ({
                         : 'bg-slate-800 text-slate-300'
                     }`}
                   >
-                    {node.replace('vil_', '').toUpperCase()}
+                    {node
+                      .replace('vil_', '')
+                      .replace('dist_', '')
+                      .replace('haven_', 'SHELTER:')
+                      .toUpperCase()}
                   </span>
                   {i < routeData.path_nodes.length - 1 && (
                     <ArrowRight className="h-3 w-3 text-slate-600" />
@@ -256,8 +360,15 @@ export const RoutePanel: React.FC<RoutePanelProps> = ({
             </div>
           </div>
 
-          {/* Route Warnings & Guidance */}
-          <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-3 text-xs text-slate-300 space-y-1">
+          {/* Hazard Warnings & Guidance */}
+          <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-3 text-xs text-slate-300 space-y-1.5">
+            {routeData.hazard_warnings?.length > 0 && (
+              <div className="space-y-1 pb-1.5 border-b border-slate-800/80 text-[11px] text-amber-300">
+                {routeData.hazard_warnings.map((w: string, i: number) => (
+                  <div key={i}>• {w}</div>
+                ))}
+              </div>
+            )}
             <div className="font-semibold text-white">Emergency Guidance:</div>
             <p className="text-slate-300 leading-relaxed">{routeData.emergency_guidance}</p>
             <div className="text-[10px] text-slate-500 pt-1 border-t border-slate-900">

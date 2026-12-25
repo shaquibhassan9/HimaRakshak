@@ -7,6 +7,7 @@ import { NavPage } from '../components/Sidebar';
 interface HazardMapPageProps {
   operationalLevel: string;
   mapData: any;
+  districtRisks?: any;
   exposure: any;
   onNavigate: (page: NavPage) => void;
 }
@@ -14,6 +15,7 @@ interface HazardMapPageProps {
 export const HazardMapPage: React.FC<HazardMapPageProps> = ({
   operationalLevel,
   mapData,
+  districtRisks,
   exposure,
   onNavigate
 }) => {
@@ -56,6 +58,7 @@ export const HazardMapPage: React.FC<HazardMapPageProps> = ({
           <HazardMap
             operationalLevel={operationalLevel}
             mapData={mapData}
+            districtRisks={districtRisks}
             isFullHeight={true}
             onSelectFeature={(feat) => setSelectedFeature(feat)}
           />

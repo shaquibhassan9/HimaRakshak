@@ -8,17 +8,17 @@ client = TestClient(app)
 
 def test_flood_prediction_normal():
     payload = {
-        "rainfall_1h_mm": 5.0,
-        "rainfall_3h_mm": 12.0,
-        "rainfall_6h_mm": 20.0,
-        "rainfall_24h_mm": 35.0,
-        "forecast_precip_next3h_mm": 6.0,
-        "soil_moisture_fraction": 0.40,
-        "river_level_m": 2.8,
-        "river_level_change_1h_m": 0.1,
-        "elevation_m": 1200.0,
-        "slope_degrees": 20.0,
-        "distance_to_river_m": 250.0
+        "rainfall_1h_mm": 0.0,
+        "rainfall_3h_mm": 0.0,
+        "rainfall_6h_mm": 0.0,
+        "rainfall_24h_mm": 0.5,
+        "forecast_precip_next3h_mm": 0.0,
+        "soil_moisture_fraction": 0.30,
+        "river_level_m": 1.3,
+        "river_level_change_1h_m": 0.0,
+        "elevation_m": 1282.0,
+        "slope_degrees": 16.88,
+        "distance_to_river_m": 180.0
     }
     response = client.post("/api/predict/flood", json=payload)
     assert response.status_code == 200

@@ -118,7 +118,12 @@ class RoutingService:
                         
         return features[0] if features else None
 
-    def calculate_route(self, req: EvacuationRouteRequest) -> EvacuationRouteResponse:
+    def calculate_route(
+        self,
+        req: EvacuationRouteRequest,
+        live_flood_prob: float = 0.0,
+        live_landslide_prob: float = 0.0,
+    ) -> EvacuationRouteResponse:
         start_node = req.start_node_id
         
         # 1. Determine destination shelter
@@ -142,15 +147,25 @@ class RoutingService:
                 origin_name = loc.get("properties", {}).get("name", start_node)
                 break
 
-        # Map destination shelter to a network node
-        # In our corridor:
+        # Map every designated shelter (6 Chamoli/Rudraprayag corridor + 11 statewide district havens)
         shelter_to_node_map = {
             "shelter_chamoli_polytechnic": "vil_chamoli",
             "shelter_gauchar_airfield": "vil_gauchar",
             "shelter_karnaprayag_inter": "vil_karnaprayag",
             "shelter_pipalkoti_gmvn": "vil_pipalkoti",
             "shelter_joshimath_ravigram": "vil_joshimath",
-            "shelter_rudraprayag_sports": "vil_rudraprayag"
+            "shelter_rudraprayag_sports": "vil_rudraprayag",
+            "shelter_uttarkashi_gyansu": "haven_uttarkashi",
+            "shelter_tehri_newtehri": "haven_tehri_garhwal",
+            "shelter_pauri_kandoliya": "haven_pauri_garhwal",
+            "shelter_dehradun_rajpur": "haven_dehradun",
+            "shelter_haridwar_mansadevi": "haven_haridwar",
+            "shelter_pithoragarh_chandak": "haven_pithoragarh",
+            "shelter_bageshwar_kanda": "haven_bageshwar",
+            "shelter_almora_kasar": "haven_almora",
+            "shelter_champawat_mayawati": "haven_champawat",
+            "shelter_nainital_snowview": "haven_nainital",
+            "shelter_usnagar_pantnagar": "haven_udham_singh_nagar",
         }
         dest_node = shelter_to_node_map.get(dest_shelter_id, "vil_chamoli")
 
@@ -186,13 +201,16 @@ class RoutingService:
         # 2. Check path existence in current graph (Dijkstra)
         try:
             if start_node not in self.graph or dest_node not in self.graph or not nx.has_path(self.graph, start_node, dest_node):
-                # Path severed! Try finding path to ANY reachable designated shelter
+                # Path severed! Pick the nearest reachable alternate designated shelter
                 alternate_target = None
+                best_alt_cost = float("inf")
                 for candidate_id, c_node in shelter_to_node_map.items():
                     if c_node != dest_node and c_node in self.graph and start_node in self.graph:
                         if nx.has_path(self.graph, start_node, c_node):
-                            alternate_target = (candidate_id, c_node)
-                            break
+                            cost = nx.dijkstra_path_length(self.graph, start_node, c_node, weight="weight")
+                            if cost < best_alt_cost:
+                                best_alt_cost = cost
+                                alternate_target = (candidate_id, c_node)
 
                 if alternate_target:
                     # Switch to alternate viable shelter
@@ -209,8 +227,17 @@ class RoutingService:
                         list(self.closed_edges)
                     )
 
-            # Calculate Dijkstra shortest path on weighted graph
-            path_nodes = nx.dijkstra_path(self.graph, start_node, dest_node, weight="weight")
+            # Dynamic weight function scaling static road hazard penalties with live Open-Meteo risk
+            def dynamic_edge_weight(u: str, v: str, edge_attrs: Dict[str, Any]) -> float:
+                eid = edge_attrs.get("edge_id")
+                prop = self.road_properties.get(eid, {})
+                base_time = float(prop.get("travel_time_mins", edge_attrs.get("travel_time", 20.0)))
+                fp = float(prop.get("flood_hazard_penalty", 0.0)) * (1.0 + max(0.0, live_flood_prob))
+                lp = float(prop.get("landslide_hazard_penalty", 0.0)) * (1.0 + max(0.0, live_landslide_prob))
+                return base_time * (1.0 + 2.0 * fp + 2.5 * lp)
+
+            # Calculate Dijkstra shortest path on live-risk-weighted graph
+            path_nodes = nx.dijkstra_path(self.graph, start_node, dest_node, weight=dynamic_edge_weight)
             
         except (nx.NetworkXNoPath, nx.NodeNotFound):
             return self._build_no_route_response(
@@ -244,13 +271,15 @@ class RoutingService:
             max_flood_pen = max(max_flood_pen, fp)
             max_slide_pen = max(max_slide_pen, lp)
             
-            coords = prop.get("coordinates", [])
+            raw_coords = prop.get("coordinates", [])
+            ordered_coords = list(reversed(raw_coords)) if u == prop.get("to_node") else raw_coords
             # In GeoJSON coordinates are [lon, lat], for Leaflet waypoints we want [lat, lon]
-            for c in coords:
+            for c in ordered_coords:
                 if len(c) >= 2:
                     waypoints.append([c[1], c[0]])
 
             segments.append(RouteSegment(
+                edge_id=edge_id,
                 from_node=u,
                 to_node=v,
                 road_name=prop.get("name", "Highway Link"),
@@ -260,7 +289,7 @@ class RoutingService:
                 landslide_hazard_penalty=lp,
                 is_closed=False,
                 closure_reason=None,
-                coordinates=coords
+                coordinates=ordered_coords
             ))
 
         # Check if alternative route exists by computing shortest path with current path edges penalized
@@ -294,7 +323,9 @@ class RoutingService:
         else:
             safety_rating = "LOWER_RISK_CANDIDATE_ROUTE"
 
-        hazard_warnings = []
+        hazard_warnings = [
+            f"Live Open-Meteo risk weighting applied (Flood: {live_flood_prob:.0%}, Landslide: {live_landslide_prob:.0%})."
+        ]
         if max_flood_pen > 0.3:
             hazard_warnings.append("Route intersects low-lying river canyon segments with elevated flash flood surge potential.")
         if max_slide_pen > 0.35:

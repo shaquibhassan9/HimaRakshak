@@ -1,23 +1,94 @@
 """
-Weather service with Google Maps Platform Weather API integration
-and reliable local demonstration mode fallback.
+Weather & Hydrology Service for HimaRakshak.
+
+In `live` mode (and when no demo simulation override is active), this service
+fetches real-time weather and river discharge data from Open-Meteo's free APIs
+(no API key required):
+1. Forecast API (https://api.open-meteo.com/v1/forecast):
+   Retrieves the past 7 days + next 24h of hourly rainfall, soil moisture,
+   temperature, humidity, wind speed, and surface pressure to compute exact
+   1h, 3h, 6h, 24h, 7-day antecedent, and next-3h rainfall accumulations.
+2. Flood API (https://flood-api.open-meteo.com/v1/flood):
+   Retrieves real GloFAS daily river discharge (m3/s) and converts it into
+   river_level_m and river_level_change_1h_m via hydrology_utils.
+
+Includes a 5-minute in-memory cache per coordinate and automatic fallback to
+cached or local demo data if offline so the backend never crashes.
 """
+
+import asyncio
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional, Tuple
+
 import httpx
 import pandas as pd
-from datetime import datetime, timezone, timedelta
-from typing import Optional, Dict, Any, List
+
 from app.config import settings
-from app.schemas import WeatherObservation, HourlyForecastItem, WeatherResponse
+from app.schemas import HourlyForecastItem, WeatherObservation, WeatherResponse
+from app.services.hydrology_utils import discharge_to_river_level_m
+
+OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+OPEN_METEO_FLOOD_URL = "https://flood-api.open-meteo.com/v1/flood"
+CACHE_TTL_SECONDS = 300  # 5-minute in-memory cache
+
+
+def _safe_float(val: Any, default: float = 0.0) -> float:
+    """Safely convert an API field to float, returning default for None/NaN."""
+    if val is None:
+        return default
+    try:
+        f = float(val)
+        return default if pd.isna(f) else f
+    except (TypeError, ValueError):
+        return default
+
+
+def _sum_window(values: List[Any], start_idx: int, end_idx: int) -> float:
+    """Sum numeric entries in values[start_idx:end_idx], treating None as 0.0."""
+    s = max(0, start_idx)
+    e = min(len(values), end_idx)
+    return round(sum(_safe_float(values[i], 0.0) for i in range(s, e)), 2)
+
+
+def _weather_code_to_text(code: Optional[float]) -> str:
+    """Translate WMO weather code from Open-Meteo into plain English."""
+    if code is None:
+        return "Cloudy / Mountain Weather"
+    c = int(code)
+    if c == 0:
+        return "Clear Sky"
+    if c in (1, 2, 3):
+        return "Partly Cloudy"
+    if c in (45, 48):
+        return "Mountain Fog"
+    if c in (51, 53, 55, 56, 57):
+        return "Light Drizzle"
+    if c in (61, 63, 65, 80, 81, 82):
+        return "Monsoon Rain / Showers" if c in (63, 65, 81, 82) else "Light Rain"
+    if c in (71, 73, 75, 77, 85, 86):
+        return "Snow / Sleet"
+    if c in (95, 96, 99):
+        return "Thunderstorm & Heavy Rain"
+    return "Variable Mountain Conditions"
+
 
 class WeatherService:
     def __init__(self):
         self.api_key = settings.GOOGLE_WEATHER_API_KEY
         self.last_update: Optional[datetime] = None
         self.cached_weather: Optional[WeatherResponse] = None
+        # Per-coordinate 5-minute cache: {(lat, lon): (cached_at_utc, WeatherResponse)}
+        self._coord_cache: Dict[Tuple[float, float], Tuple[datetime, WeatherResponse]] = {}
         self.simulation_mode: str = "normal"  # normal, heavy_cloudburst, extreme_monsoon
         self.simulated_rainfall_override: Optional[Dict[str, float]] = None
 
-    def set_simulation(self, mode: str, rainfall_1h: float = 65.0, rainfall_6h: float = 145.0, river_surge: float = 2.4):
+    def set_simulation(
+        self,
+        mode: str,
+        rainfall_1h: float = 65.0,
+        rainfall_6h: float = 145.0,
+        river_surge: float = 2.4,
+    ):
         """Simulate heavy weather scenarios for testing & hackathon demonstration."""
         self.simulation_mode = mode
         self.simulated_rainfall_override = {
@@ -25,110 +96,243 @@ class WeatherService:
             "rainfall_3h_mm": rainfall_1h * 1.8,
             "rainfall_6h_mm": rainfall_6h,
             "rainfall_24h_mm": rainfall_6h * 1.6,
-            "river_level_surge_m": river_surge
+            "river_level_surge_m": river_surge,
         }
 
     def reset_simulation(self):
-        """Reset back to default normal demo conditions."""
+        """Reset back to default normal conditions."""
         self.simulation_mode = "normal"
         self.simulated_rainfall_override = None
 
-    async def get_weather(self, lat: float = settings.DEFAULT_LAT, lon: float = settings.DEFAULT_LON) -> WeatherResponse:
+    async def get_weather(
+        self,
+        lat: float = settings.DEFAULT_LAT,
+        lon: float = settings.DEFAULT_LON,
+        client: Optional[httpx.AsyncClient] = None,
+    ) -> WeatherResponse:
         """
-        Retrieves weather observations.
-        If GOOGLE_WEATHER_API_KEY is present and mode is live, queries Google Weather API.
-        Otherwise, seamlessly uses the local validated demonstration dataset.
+        Retrieve weather + river stage observations for (lat, lon).
+        1. If a demo simulation override is active, return simulated weather.
+        2. If APP_MODE == 'live', query Open-Meteo (with 5-min cache) and fall back
+           to cached live data or demo data if offline.
+        3. Otherwise return local demo observations.
         """
-        # If simulation is active, return simulated scenario directly
         if self.simulation_mode != "normal" and self.simulated_rainfall_override:
             return self._generate_simulated_weather(lat, lon)
 
-        # Attempt live API if key is present and mode is live
-        if self.api_key and settings.APP_MODE == "live":
-            try:
-                live_result = await self._fetch_google_weather(lat, lon)
-                if live_result:
-                    return live_result
-            except Exception as e:
-                print(f"[WARN] Google Weather API request failed: {e}. Falling back to demo mode.")
+        cache_key = (round(lat, 4), round(lon, 4))
+        now_utc = datetime.now(timezone.utc)
 
-        # Default demonstration mode fallback
+        if settings.APP_MODE == "live":
+            cached_entry = self._coord_cache.get(cache_key)
+            if cached_entry and (now_utc - cached_entry[0]).total_seconds() < CACHE_TTL_SECONDS:
+                return cached_entry[1]
+
+            try:
+                live_result = await self._fetch_open_meteo_live(lat, lon, client=client)
+                if live_result:
+                    self._coord_cache[cache_key] = (now_utc, live_result)
+                    self.cached_weather = live_result
+                    self.last_update = now_utc
+                    return live_result
+            except Exception as exc:
+                print(f"[WARN] Open-Meteo live request failed for ({lat}, {lon}): {exc}")
+                if cached_entry:
+                    return cached_entry[1]
+
         return self._get_demo_weather(lat, lon)
 
-    async def _fetch_google_weather(self, lat: float, lon: float) -> Optional[WeatherResponse]:
+    async def _fetch_open_meteo_live(
+        self,
+        lat: float,
+        lon: float,
+        client: Optional[httpx.AsyncClient] = None,
+    ) -> Optional[WeatherResponse]:
         """
-        Calls Google Maps Platform Weather API endpoint.
-        Uses timeout and validates response structure.
+        Query Open-Meteo Forecast API (past_days=7, forecast_days=1) and
+        Open-Meteo Flood API (past_days=2, forecast_days=1) concurrently.
         """
-        url = f"https://weather.googleapis.com/v1/currentConditions:lookup"
-        params = {
-            "key": self.api_key,
-            "location.latitude": lat,
-            "location.longitude": lon
+        forecast_params = {
+            "latitude": lat,
+            "longitude": lon,
+            "past_days": 7,
+            "forecast_days": 1,
+            "current": (
+                "temperature_2m,relative_humidity_2m,precipitation,rain,"
+                "wind_speed_10m,surface_pressure,weather_code"
+            ),
+            "hourly": (
+                "precipitation,rain,soil_moisture_0_to_7cm,temperature_2m,"
+                "relative_humidity_2m,wind_speed_10m,surface_pressure"
+            ),
+            "timezone": "Asia/Kolkata",
         }
-        
-        async with httpx.AsyncClient(timeout=8.0) as client:
-            resp = await client.get(url, params=params)
-            if resp.status_code != 200:
-                print(f"[WARN] Weather API returned status {resp.status_code}")
-                return None
-                
-            data = resp.json()
-            now_iso = datetime.now(timezone.utc).isoformat()
-            
-            # Map Google Weather API response fields
-            temp = float(data.get("temperature", {}).get("degrees", 18.0))
-            humidity = float(data.get("relativeHumidity", 75.0))
-            wind_speed = float(data.get("wind", {}).get("speed", {}).get("value", 12.0))
-            condition = str(data.get("weatherCondition", {}).get("description", "Scattered Clouds"))
-            precip_prob = float(data.get("precipitation", {}).get("probability", 30.0))
-            precip_amount = float(data.get("precipitation", {}).get("amount", {}).get("value", 1.5))
-            
-            current_obs = WeatherObservation(
-                timestamp=now_iso,
-                latitude=lat,
-                longitude=lon,
-                temperature_c=temp,
-                humidity_pct=humidity,
-                precipitation_prob_pct=precip_prob,
-                precipitation_amount_mm=precip_amount,
-                wind_speed_kmh=wind_speed,
-                pressure_hpa=1012.0,
-                condition_text=condition,
-                source="Google Maps Platform Weather API",
-                data_mode="live"
+        flood_params = {
+            "latitude": lat,
+            "longitude": lon,
+            "past_days": 2,
+            "forecast_days": 1,
+            "daily": "river_discharge",
+            "timezone": "Asia/Kolkata",
+        }
+
+        async def _run_requests(http_client: httpx.AsyncClient):
+            return await asyncio.gather(
+                http_client.get(OPEN_METEO_FORECAST_URL, params=forecast_params),
+                http_client.get(OPEN_METEO_FLOOD_URL, params=flood_params),
+                return_exceptions=True,
             )
-            
-            # Form hourly forecast items
-            forecast = [
+
+        if client is not None:
+            weather_res, flood_res = await _run_requests(client)
+        else:
+            async with httpx.AsyncClient(timeout=12.0) as owned_client:
+                weather_res, flood_res = await _run_requests(owned_client)
+
+        if isinstance(weather_res, Exception) or weather_res.status_code != 200:
+            err_msg = weather_res if isinstance(weather_res, Exception) else f"HTTP {weather_res.status_code}"
+            print(f"[WARN] Open-Meteo Forecast API error: {err_msg}")
+            return None
+
+        w_json = weather_res.json()
+        hourly = w_json.get("hourly", {})
+        current_block = w_json.get("current", {})
+        times: List[str] = hourly.get("time", [])
+        if not times:
+            return None
+
+        # Match Open-Meteo's current timestamp hour inside the hourly array
+        cur_time_str = str(current_block.get("time", ""))
+        cur_hour_prefix = cur_time_str[:13]  # e.g. "2026-04-09T22"
+        cur_idx = len(times) - 1
+        for i, t in enumerate(times):
+            if t.startswith(cur_hour_prefix):
+                cur_idx = i
+                break
+
+        precip = hourly.get("precipitation", [])
+        soil = hourly.get("soil_moisture_0_to_7cm", [])
+        temps = hourly.get("temperature_2m", [])
+        hums = hourly.get("relative_humidity_2m", [])
+        winds = hourly.get("wind_speed_10m", [])
+        pressures = hourly.get("surface_pressure", [])
+
+        # Real rolling rainfall totals computed directly from Open-Meteo hourly timeline
+        r1h = round(_safe_float(precip[cur_idx] if cur_idx < len(precip) else 0.0), 2)
+        r3h = _sum_window(precip, cur_idx - 2, cur_idx + 1)
+        r6h = _sum_window(precip, cur_idx - 5, cur_idx + 1)
+        r24h = _sum_window(precip, cur_idx - 23, cur_idx + 1)
+        r7d = _sum_window(precip, cur_idx - 167, cur_idx + 1)
+        next3h = _sum_window(precip, cur_idx + 1, cur_idx + 4)
+
+        soil_moisture = round(
+            min(1.0, max(0.0, _safe_float(soil[cur_idx] if cur_idx < len(soil) else None, 0.35))),
+            4,
+        )
+
+        # Parse real river discharge from Open-Meteo Flood API (fall back gracefully if unavailable)
+        river_discharge = 15.0
+        prev_discharge = 15.0
+        if not isinstance(flood_res, Exception) and flood_res.status_code == 200:
+            daily = flood_res.json().get("daily", {})
+            d_times: List[str] = daily.get("time", [])
+            d_vals: List[Any] = daily.get("river_discharge", [])
+            cur_date = times[cur_idx][:10]
+            if d_times and d_vals:
+                d_idx = len(d_times) - 1
+                for i, dt_str in enumerate(d_times):
+                    if dt_str == cur_date:
+                        d_idx = i
+                        break
+                # Find valid numeric discharge values
+                river_discharge = _safe_float(d_vals[d_idx], default=-1.0)
+                if river_discharge < 0:
+                    valid_vals = [_safe_float(v, -1.0) for v in d_vals if _safe_float(v, -1.0) >= 0]
+                    river_discharge = valid_vals[-1] if valid_vals else 15.0
+                prev_raw = d_vals[max(0, d_idx - 1)]
+                prev_discharge = _safe_float(prev_raw, default=river_discharge)
+                if prev_discharge < 0:
+                    prev_discharge = river_discharge
+
+        river_level_m = float(discharge_to_river_level_m(river_discharge))
+        prev_level_m = float(discharge_to_river_level_m(prev_discharge))
+        river_change_1h_m = round((river_level_m - prev_level_m) / 24.0, 4)
+
+        temp_c = round(
+            _safe_float(current_block.get("temperature_2m"), _safe_float(temps[cur_idx], 18.0)),
+            1,
+        )
+        humidity_pct = round(
+            _safe_float(current_block.get("relative_humidity_2m"), _safe_float(hums[cur_idx], 70.0)),
+            1,
+        )
+        wind_kmh = round(
+            _safe_float(current_block.get("wind_speed_10m"), _safe_float(winds[cur_idx], 8.0)),
+            1,
+        )
+        pressure_hpa = round(
+            _safe_float(current_block.get("surface_pressure"), _safe_float(pressures[cur_idx], 1012.0)),
+            1,
+        )
+        condition_text = _weather_code_to_text(current_block.get("weather_code"))
+        precip_prob = round(min(98.0, 85.0 if r1h >= 1.0 else (45.0 if next3h > 0.2 else 10.0)), 1)
+
+        current_obs = WeatherObservation(
+            timestamp=datetime.now(timezone.utc).isoformat(),
+            latitude=lat,
+            longitude=lon,
+            temperature_c=temp_c,
+            humidity_pct=humidity_pct,
+            precipitation_prob_pct=precip_prob,
+            precipitation_amount_mm=r1h,
+            wind_speed_kmh=wind_kmh,
+            pressure_hpa=pressure_hpa,
+            condition_text=condition_text,
+            source="Open-Meteo Live Weather & GloFAS River API",
+            data_mode="live",
+        )
+
+        forecast: List[HourlyForecastItem] = []
+        for offset in range(1, 7):
+            f_idx = cur_idx + offset
+            if f_idx >= len(times):
+                break
+            f_precip = round(_safe_float(precip[f_idx] if f_idx < len(precip) else 0.0), 2)
+            f_temp = round(_safe_float(temps[f_idx] if f_idx < len(temps) else temp_c, temp_c), 1)
+            f_prob = round(min(98.0, 85.0 if f_precip >= 0.5 else (35.0 if f_precip > 0 else 10.0)), 1)
+            forecast.append(
                 HourlyForecastItem(
-                    time=f"+{i}h",
-                    temperature_c=temp - i * 0.4,
-                    precipitation_prob_pct=min(100.0, precip_prob + i * 5),
-                    precipitation_amount_mm=round(precip_amount * (1.0 + i * 0.2), 1),
-                    condition_text=condition
+                    time=times[f_idx][-5:],  # HH:MM
+                    temperature_c=f_temp,
+                    precipitation_prob_pct=f_prob,
+                    precipitation_amount_mm=f_precip,
+                    condition_text="Rain Showers" if f_precip > 0.2 else condition_text,
                 )
-                for i in range(1, 7)
-            ]
-            
-            return WeatherResponse(
-                current=current_obs,
-                forecast_6h=forecast,
-                rainfall_accumulations={
-                    "rainfall_1h_mm": precip_amount,
-                    "rainfall_3h_mm": round(precip_amount * 2.5, 1),
-                    "rainfall_6h_mm": round(precip_amount * 4.2, 1),
-                    "rainfall_24h_mm": round(precip_amount * 8.5, 1)
-                },
-                data_mode="live",
-                disclaimer="Live observations from Google Maps Platform Weather API."
             )
+
+        return WeatherResponse(
+            current=current_obs,
+            forecast_6h=forecast,
+            rainfall_accumulations={
+                "rainfall_1h_mm": r1h,
+                "rainfall_3h_mm": r3h,
+                "rainfall_6h_mm": r6h,
+                "rainfall_24h_mm": r24h,
+                "antecedent_rainfall_7d_mm": r7d,
+                "forecast_precip_next3h_mm": next3h,
+                "soil_moisture_fraction": soil_moisture,
+                "river_discharge_m3s": round(river_discharge, 2),
+                "river_level_m": river_level_m,
+                "river_level_change_1h_m": river_change_1h_m,
+            },
+            data_mode="live",
+            disclaimer="Live observations from Open-Meteo Forecast API and GloFAS Flood API.",
+        )
 
     def _get_demo_weather(self, lat: float, lon: float) -> WeatherResponse:
         """Loads baseline demonstration weather observations from sample_weather.csv."""
         now = datetime.now(timezone.utc)
-        
-        # Read from sample CSV if available
+
         if settings.SAMPLE_WEATHER_PATH.exists():
             try:
                 df = pd.read_csv(settings.SAMPLE_WEATHER_PATH)
@@ -164,8 +368,8 @@ class WeatherService:
             wind_speed_kmh=wind_speed,
             pressure_hpa=pressure,
             condition_text=condition,
-            source="Demonstration Weather Archive (Uttarakhand Corridor)",
-            data_mode="demo"
+            source="Demonstration Weather Archive (Offline Fallback)",
+            data_mode="demo",
         )
 
         forecast = [
@@ -174,7 +378,7 @@ class WeatherService:
                 temperature_c=round(temp - i * 0.3, 1),
                 precipitation_prob_pct=min(95.0, round(precip_prob + i * 4, 1)),
                 precipitation_amount_mm=round(precip_amount + i * 1.5, 1),
-                condition_text="Heavy Monsoon Showers" if i > 3 else condition
+                condition_text="Heavy Monsoon Showers" if i > 3 else condition,
             )
             for i in range(1, 7)
         ]
@@ -186,10 +390,10 @@ class WeatherService:
                 "rainfall_1h_mm": r1h,
                 "rainfall_3h_mm": r3h,
                 "rainfall_6h_mm": r6h,
-                "rainfall_24h_mm": r24h
+                "rainfall_24h_mm": r24h,
             },
             data_mode="demo",
-            disclaimer="DEMONSTRATION MODE: Simulated meteorological observations for hackathon prototype testing."
+            disclaimer="DEMONSTRATION MODE: Fallback meteorological observations when live API is offline or disabled.",
         )
 
     def _generate_simulated_weather(self, lat: float, lon: float) -> WeatherResponse:
@@ -213,7 +417,7 @@ class WeatherService:
             pressure_hpa=998.0,
             condition_text="SIMULATED: Severe Cloudburst & Intense Downpour",
             source="Simulated High-Impact Scenario Engine",
-            data_mode="demo"
+            data_mode="demo",
         )
 
         forecast = [
@@ -222,7 +426,7 @@ class WeatherService:
                 temperature_c=round(14.0 - i * 0.4, 1),
                 precipitation_prob_pct=99.0,
                 precipitation_amount_mm=round(max(15.0, r1h - i * 8.0), 1),
-                condition_text="Torrential Storm"
+                condition_text="Torrential Storm",
             )
             for i in range(1, 7)
         ]
@@ -234,10 +438,11 @@ class WeatherService:
                 "rainfall_1h_mm": r1h,
                 "rainfall_3h_mm": r3h,
                 "rainfall_6h_mm": r6h,
-                "rainfall_24h_mm": r24h
+                "rainfall_24h_mm": r24h,
             },
             data_mode="demo",
-            disclaimer="SIMULATION ACTIVE: Heavy cloudburst scenario in progress (demonstration only)."
+            disclaimer="SIMULATION ACTIVE: Heavy cloudburst scenario in progress (demonstration only).",
         )
+
 
 weather_service = WeatherService()

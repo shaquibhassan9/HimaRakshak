@@ -1,10 +1,10 @@
 {
   "type": "FeatureCollection",
   "metadata": {
-    "study_region": "Uttarakhand - Chamoli / Alaknanda Highway Corridor",
-    "description": "Representative road network graph including NH-07, NH-107 and mountain bypass links",
-    "is_demonstration_dataset": true,
-    "last_updated": "2026-10-28T12:00:00Z"
+    "study_region": "Uttarakhand - Statewide 13-District Highway Network & Chamoli Corridor",
+    "description": "Representative road network graph including NH-07, NH-107, NH-34, NH-09, NH-109, mountain bypasses, and district haven links",
+    "is_demonstration_dataset": false,
+    "last_updated": "2026-12-09T22:40:00Z"
   },
   "features": [
     {
@@ -267,6 +267,538 @@
         "is_closed": false,
         "closure_reason": null,
         "is_simulated": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_chamoli_link",
+      "geometry": { "type": "LineString", "coordinates": [[79.3308, 30.4124], [79.3300, 30.4000]] },
+      "properties": {
+        "id": "edge_dist_chamoli_link",
+        "name": "Gopeshwar HQ - Chamoli Arterial Link",
+        "from_node": "dist_chamoli",
+        "to_node": "vil_chamoli",
+        "distance_km": 1.4,
+        "base_travel_time_mins": 4,
+        "base_speed_kmh": 24,
+        "flood_hazard_penalty": 0.05,
+        "landslide_hazard_penalty": 0.15,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_rudraprayag_link",
+      "geometry": { "type": "LineString", "coordinates": [[78.9811, 30.2844], [78.9835, 30.2865]] },
+      "properties": {
+        "id": "edge_dist_rudraprayag_link",
+        "name": "Rudraprayag HQ - Confluence Access Link",
+        "from_node": "dist_rudraprayag",
+        "to_node": "vil_rudraprayag",
+        "distance_km": 0.6,
+        "base_travel_time_mins": 3,
+        "base_speed_kmh": 20,
+        "flood_hazard_penalty": 0.15,
+        "landslide_hazard_penalty": 0.15,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_uttarkashi_haven",
+      "geometry": { "type": "LineString", "coordinates": [[78.4354, 30.7268], [78.4480, 30.7350], [78.4580, 30.7420]] },
+      "properties": {
+        "id": "edge_dist_uttarkashi_haven",
+        "name": "Uttarkashi - Gyansu Upper Terrace Escape Road",
+        "from_node": "dist_uttarkashi",
+        "to_node": "haven_uttarkashi",
+        "distance_km": 4.2,
+        "base_travel_time_mins": 11,
+        "base_speed_kmh": 23,
+        "flood_hazard_penalty": 0.15,
+        "landslide_hazard_penalty": 0.30,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_tehri_haven",
+      "geometry": { "type": "LineString", "coordinates": [[78.4800, 30.3900], [78.4580, 30.3840], [78.4350, 30.3780]] },
+      "properties": {
+        "id": "edge_dist_tehri_haven",
+        "name": "Tehri - New Tehri Ridge Highway Link",
+        "from_node": "dist_tehri_garhwal",
+        "to_node": "haven_tehri_garhwal",
+        "distance_km": 6.5,
+        "base_travel_time_mins": 14,
+        "base_speed_kmh": 28,
+        "flood_hazard_penalty": 0.10,
+        "landslide_hazard_penalty": 0.20,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_pauri_haven",
+      "geometry": { "type": "LineString", "coordinates": [[78.7808, 30.1469], [78.7775, 30.1545], [78.7740, 30.1620]] },
+      "properties": {
+        "id": "edge_dist_pauri_haven",
+        "name": "Pauri Town - Kandoliya Ridge Road",
+        "from_node": "dist_pauri_garhwal",
+        "to_node": "haven_pauri_garhwal",
+        "distance_km": 3.4,
+        "base_travel_time_mins": 9,
+        "base_speed_kmh": 22,
+        "flood_hazard_penalty": 0.05,
+        "landslide_hazard_penalty": 0.25,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_dehradun_haven",
+      "geometry": { "type": "LineString", "coordinates": [[78.0322, 30.3165], [78.0580, 30.3550], [78.0820, 30.3920]] },
+      "properties": {
+        "id": "edge_dist_dehradun_haven",
+        "name": "Dehradun - Rajpur Foothill Relief Corridor",
+        "from_node": "dist_dehradun",
+        "to_node": "haven_dehradun",
+        "distance_km": 11.2,
+        "base_travel_time_mins": 22,
+        "base_speed_kmh": 31,
+        "flood_hazard_penalty": 0.15,
+        "landslide_hazard_penalty": 0.10,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_haridwar_haven",
+      "geometry": { "type": "LineString", "coordinates": [[78.1642, 29.9457], [78.1646, 29.9535], [78.1650, 29.9610]] },
+      "properties": {
+        "id": "edge_dist_haridwar_haven",
+        "name": "Haridwar - Shivalik Ridge Access Road",
+        "from_node": "dist_haridwar",
+        "to_node": "haven_haridwar",
+        "distance_km": 3.1,
+        "base_travel_time_mins": 9,
+        "base_speed_kmh": 21,
+        "flood_hazard_penalty": 0.20,
+        "landslide_hazard_penalty": 0.10,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_pithoragarh_haven",
+      "geometry": { "type": "LineString", "coordinates": [[80.2182, 29.5829], [80.2030, 29.5940], [80.1880, 29.6050]] },
+      "properties": {
+        "id": "edge_dist_pithoragarh_haven",
+        "name": "Pithoragarh - Chandak Ridge Escape Link",
+        "from_node": "dist_pithoragarh",
+        "to_node": "haven_pithoragarh",
+        "distance_km": 5.8,
+        "base_travel_time_mins": 14,
+        "base_speed_kmh": 25,
+        "flood_hazard_penalty": 0.05,
+        "landslide_hazard_penalty": 0.25,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_bageshwar_haven",
+      "geometry": { "type": "LineString", "coordinates": [[79.7713, 29.8362], [79.7915, 29.8440], [79.8120, 29.8520]] },
+      "properties": {
+        "id": "edge_dist_bageshwar_haven",
+        "name": "Bageshwar - Kanda Ridge SH-11 Spur",
+        "from_node": "dist_bageshwar",
+        "to_node": "haven_bageshwar",
+        "distance_km": 6.4,
+        "base_travel_time_mins": 15,
+        "base_speed_kmh": 26,
+        "flood_hazard_penalty": 0.20,
+        "landslide_hazard_penalty": 0.25,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_almora_haven",
+      "geometry": { "type": "LineString", "coordinates": [[79.6467, 29.5892], [79.6540, 29.6165], [79.6620, 29.6440]] },
+      "properties": {
+        "id": "edge_dist_almora_haven",
+        "name": "Almora - Kasar Devi Ridge Road",
+        "from_node": "dist_almora",
+        "to_node": "haven_almora",
+        "distance_km": 7.8,
+        "base_travel_time_mins": 18,
+        "base_speed_kmh": 26,
+        "flood_hazard_penalty": 0.05,
+        "landslide_hazard_penalty": 0.20,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_champawat_haven",
+      "geometry": { "type": "LineString", "coordinates": [[80.0911, 29.3363], [80.1035, 29.3505], [80.1160, 29.3650]] },
+      "properties": {
+        "id": "edge_dist_champawat_haven",
+        "name": "Champawat - Mayawati Ridge Escape Road",
+        "from_node": "dist_champawat",
+        "to_node": "haven_champawat",
+        "distance_km": 5.2,
+        "base_travel_time_mins": 13,
+        "base_speed_kmh": 24,
+        "flood_hazard_penalty": 0.05,
+        "landslide_hazard_penalty": 0.20,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_nainital_haven",
+      "geometry": { "type": "LineString", "coordinates": [[79.4542, 29.3919], [79.4575, 29.3990], [79.4610, 29.4060]] },
+      "properties": {
+        "id": "edge_dist_nainital_haven",
+        "name": "Nainital - Snow View Upper Crest Road",
+        "from_node": "dist_nainital",
+        "to_node": "haven_nainital",
+        "distance_km": 3.5,
+        "base_travel_time_mins": 10,
+        "base_speed_kmh": 21,
+        "flood_hazard_penalty": 0.05,
+        "landslide_hazard_penalty": 0.30,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dist_usnagar_haven",
+      "geometry": { "type": "LineString", "coordinates": [[79.4141, 28.9875], [79.4510, 29.0050], [79.4880, 29.0220]] },
+      "properties": {
+        "id": "edge_dist_usnagar_haven",
+        "name": "Rudrapur - Pantnagar NH-109 Elevated Campus Link",
+        "from_node": "dist_udham_singh_nagar",
+        "to_node": "haven_udham_singh_nagar",
+        "distance_km": 9.8,
+        "base_travel_time_mins": 16,
+        "base_speed_kmh": 37,
+        "flood_hazard_penalty": 0.25,
+        "landslide_hazard_penalty": 0.02,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_uttarkashi_tehri",
+      "geometry": { "type": "LineString", "coordinates": [[78.4354, 30.7268], [78.4520, 30.5600], [78.4800, 30.3900]] },
+      "properties": {
+        "id": "edge_uttarkashi_tehri",
+        "name": "NH-34 Uttarkashi - Tehri Garhwal Corridor",
+        "from_node": "dist_uttarkashi",
+        "to_node": "dist_tehri_garhwal",
+        "distance_km": 68.0,
+        "base_travel_time_mins": 115,
+        "base_speed_kmh": 35,
+        "flood_hazard_penalty": 0.25,
+        "landslide_hazard_penalty": 0.40,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_tehri_dehradun",
+      "geometry": { "type": "LineString", "coordinates": [[78.4800, 30.3900], [78.2600, 30.3500], [78.0322, 30.3165]] },
+      "properties": {
+        "id": "edge_tehri_dehradun",
+        "name": "Tehri - Chamba - Dehradun Highway",
+        "from_node": "dist_tehri_garhwal",
+        "to_node": "dist_dehradun",
+        "distance_km": 72.0,
+        "base_travel_time_mins": 110,
+        "base_speed_kmh": 39,
+        "flood_hazard_penalty": 0.15,
+        "landslide_hazard_penalty": 0.30,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_tehri_pauri",
+      "geometry": { "type": "LineString", "coordinates": [[78.4800, 30.3900], [78.6300, 30.2650], [78.7808, 30.1469]] },
+      "properties": {
+        "id": "edge_tehri_pauri",
+        "name": "Tehri - Devprayag - Pauri Garhwal Corridor",
+        "from_node": "dist_tehri_garhwal",
+        "to_node": "dist_pauri_garhwal",
+        "distance_km": 84.0,
+        "base_travel_time_mins": 135,
+        "base_speed_kmh": 37,
+        "flood_hazard_penalty": 0.25,
+        "landslide_hazard_penalty": 0.30,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_dehradun_haridwar",
+      "geometry": { "type": "LineString", "coordinates": [[78.0322, 30.3165], [78.1050, 30.1300], [78.1642, 29.9457]] },
+      "properties": {
+        "id": "edge_dehradun_haridwar",
+        "name": "NH-7 / NH-34 Dehradun - Haridwar Highway",
+        "from_node": "dist_dehradun",
+        "to_node": "dist_haridwar",
+        "distance_km": 52.0,
+        "base_travel_time_mins": 65,
+        "base_speed_kmh": 48,
+        "flood_hazard_penalty": 0.20,
+        "landslide_hazard_penalty": 0.10,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_haridwar_pauri",
+      "geometry": { "type": "LineString", "coordinates": [[78.1642, 29.9457], [78.5200, 29.7500], [78.7808, 30.1469]] },
+      "properties": {
+        "id": "edge_haridwar_pauri",
+        "name": "NH-534 Haridwar - Kotdwar - Pauri Corridor",
+        "from_node": "dist_haridwar",
+        "to_node": "dist_pauri_garhwal",
+        "distance_km": 138.0,
+        "base_travel_time_mins": 210,
+        "base_speed_kmh": 39,
+        "flood_hazard_penalty": 0.25,
+        "landslide_hazard_penalty": 0.25,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_pauri_rudraprayag",
+      "geometry": { "type": "LineString", "coordinates": [[78.7808, 30.1469], [78.8750, 30.2200], [78.9811, 30.2844]] },
+      "properties": {
+        "id": "edge_pauri_rudraprayag",
+        "name": "NH-07 Pauri - Srinagar - Rudraprayag Corridor",
+        "from_node": "dist_pauri_garhwal",
+        "to_node": "dist_rudraprayag",
+        "distance_km": 64.0,
+        "base_travel_time_mins": 105,
+        "base_speed_kmh": 36,
+        "flood_hazard_penalty": 0.30,
+        "landslide_hazard_penalty": 0.35,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_chamoli_bageshwar",
+      "geometry": { "type": "LineString", "coordinates": [[79.3308, 30.4124], [79.5600, 30.0800], [79.7713, 29.8362]] },
+      "properties": {
+        "id": "edge_chamoli_bageshwar",
+        "name": "SH-11 Chamoli - Gwaldam - Bageshwar Link",
+        "from_node": "dist_chamoli",
+        "to_node": "dist_bageshwar",
+        "distance_km": 92.0,
+        "base_travel_time_mins": 165,
+        "base_speed_kmh": 33,
+        "flood_hazard_penalty": 0.20,
+        "landslide_hazard_penalty": 0.35,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_bageshwar_pithoragarh",
+      "geometry": { "type": "LineString", "coordinates": [[79.7713, 29.8362], [80.0200, 29.7200], [80.2182, 29.5829]] },
+      "properties": {
+        "id": "edge_bageshwar_pithoragarh",
+        "name": "Bageshwar - Thal - Pithoragarh Highway",
+        "from_node": "dist_bageshwar",
+        "to_node": "dist_pithoragarh",
+        "distance_km": 98.0,
+        "base_travel_time_mins": 175,
+        "base_speed_kmh": 34,
+        "flood_hazard_penalty": 0.25,
+        "landslide_hazard_penalty": 0.35,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_bageshwar_almora",
+      "geometry": { "type": "LineString", "coordinates": [[79.7713, 29.8362], [79.6800, 29.7200], [79.6467, 29.5892]] },
+      "properties": {
+        "id": "edge_bageshwar_almora",
+        "name": "NH-309A Bageshwar - Kausani - Almora Corridor",
+        "from_node": "dist_bageshwar",
+        "to_node": "dist_almora",
+        "distance_km": 74.0,
+        "base_travel_time_mins": 130,
+        "base_speed_kmh": 34,
+        "flood_hazard_penalty": 0.15,
+        "landslide_hazard_penalty": 0.25,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_almora_nainital",
+      "geometry": { "type": "LineString", "coordinates": [[79.6467, 29.5892], [79.5500, 29.4850], [79.4542, 29.3919]] },
+      "properties": {
+        "id": "edge_almora_nainital",
+        "name": "NH-109 Almora - Bhowali - Nainital Highway",
+        "from_node": "dist_almora",
+        "to_node": "dist_nainital",
+        "distance_km": 62.0,
+        "base_travel_time_mins": 110,
+        "base_speed_kmh": 34,
+        "flood_hazard_penalty": 0.15,
+        "landslide_hazard_penalty": 0.30,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_almora_pithoragarh",
+      "geometry": { "type": "LineString", "coordinates": [[79.6467, 29.5892], [79.9400, 29.5600], [80.2182, 29.5829]] },
+      "properties": {
+        "id": "edge_almora_pithoragarh",
+        "name": "NH-309B Almora - Ghat - Pithoragarh Corridor",
+        "from_node": "dist_almora",
+        "to_node": "dist_pithoragarh",
+        "distance_km": 115.0,
+        "base_travel_time_mins": 200,
+        "base_speed_kmh": 35,
+        "flood_hazard_penalty": 0.20,
+        "landslide_hazard_penalty": 0.35,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_pithoragarh_champawat",
+      "geometry": { "type": "LineString", "coordinates": [[80.2182, 29.5829], [80.1200, 29.4550], [80.0911, 29.3363]] },
+      "properties": {
+        "id": "edge_pithoragarh_champawat",
+        "name": "NH-09 Pithoragarh - Lohaghat - Champawat Corridor",
+        "from_node": "dist_pithoragarh",
+        "to_node": "dist_champawat",
+        "distance_km": 76.0,
+        "base_travel_time_mins": 135,
+        "base_speed_kmh": 34,
+        "flood_hazard_penalty": 0.15,
+        "landslide_hazard_penalty": 0.35,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_champawat_usnagar",
+      "geometry": { "type": "LineString", "coordinates": [[80.0911, 29.3363], [79.8800, 29.0800], [79.4141, 28.9875]] },
+      "properties": {
+        "id": "edge_champawat_usnagar",
+        "name": "NH-09 Champawat - Tanakpur - Udham Singh Nagar",
+        "from_node": "dist_champawat",
+        "to_node": "dist_udham_singh_nagar",
+        "distance_km": 112.0,
+        "base_travel_time_mins": 150,
+        "base_speed_kmh": 45,
+        "flood_hazard_penalty": 0.30,
+        "landslide_hazard_penalty": 0.20,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_nainital_usnagar",
+      "geometry": { "type": "LineString", "coordinates": [[79.4542, 29.3919], [79.4800, 29.2100], [79.4141, 28.9875]] },
+      "properties": {
+        "id": "edge_nainital_usnagar",
+        "name": "NH-109 Nainital - Haldwani - Udham Singh Nagar",
+        "from_node": "dist_nainital",
+        "to_node": "dist_udham_singh_nagar",
+        "distance_km": 54.0,
+        "base_travel_time_mins": 75,
+        "base_speed_kmh": 43,
+        "flood_hazard_penalty": 0.25,
+        "landslide_hazard_penalty": 0.20,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "edge_pauri_almora",
+      "geometry": { "type": "LineString", "coordinates": [[78.7808, 30.1469], [79.2100, 29.7500], [79.6467, 29.5892]] },
+      "properties": {
+        "id": "edge_pauri_almora",
+        "name": "NH-309 / NH-109 Garhwal - Kumaon Cross-State Link",
+        "from_node": "dist_pauri_garhwal",
+        "to_node": "dist_almora",
+        "distance_km": 145.0,
+        "base_travel_time_mins": 240,
+        "base_speed_kmh": 36,
+        "flood_hazard_penalty": 0.15,
+        "landslide_hazard_penalty": 0.25,
+        "is_closed": false,
+        "closure_reason": null,
+        "is_simulated": false
       }
     }
   ]
